@@ -196,11 +196,11 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   if(o.fotos&&o.fotos.length)b+=H((sn++)+(ehSol?'. Registro fotográfico (local / referência)':'. Registro fotográfico (causa / ocorrência)'))+photoGrid(pk,o.fotos,2,8.0,7.0,false)+T('',{},{after:2});
   if(ehOS){b+=H((sn++)+'. Serviço a executar')+T('Realizar o atendimento técnico corretivo na câmera acima identificada, restabelecendo o seu pleno funcionamento (alimentação, conectividade, enlace de rede e gravação), nos prazos do nível de severidade indicado, e comunicar a conclusão à fiscalização do contrato.',{},{jc:'both'});
     b+=kv('Serviço concluído em:',o.resolvidoEm?F(o.resolvidoEm):'')+kv('Observações do técnico:',o.solucao||'')}
-  if(ehSol){b+=H((sn++)+'. Confirmação de execução (a ser preenchida e devolvida pelo executor)')+T('Declaro que o serviço descrito nesta solicitação foi executado.',{},{jc:'both'})
-    +kv('Data da execução:','')+kv('Empresa / responsável:','')+kv('Observações:','')+T('',{},{after:18})+SIG(['Responsável pela execução'],[cm(8)])}
   b+=T('',{},{after:18});
   const cols=ehOS?['Gestor do contrato','Fiscal Técnico']:['Fiscal Técnico','Gestor do contrato'];
   b+=SIG(cols,[cm(8),cm(8)]);
   b+=T('Arraial do Cabo, '+D(Date.now())+'.',{sz:9.5,color:GRAY},{before:12});
+  if(ehSol){b+=PB+H((sn++)+'. Confirmação de execução (a ser preenchida e devolvida pelo executor)')+T('Declaro que o serviço descrito nesta solicitação foi executado.',{},{jc:'both'})
+    +kv('Data da execução:','')+kv('Empresa / responsável:','')+kv('Observações:','')+T('',{},{after:18})+SIG(['Responsável pela execução'],[cm(8)])}
   return build(pk,b,bgId,(ehSol?'Solicitação ':ehOS?'Ordem de Serviço ':'Ocorrência ')+(ehOS?(o.os&&o.os.num):o.numero))};
 })();
