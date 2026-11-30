@@ -119,6 +119,45 @@ function Estado {
   }
 }
 
+function ImportarCsv($texto) {
+  $texto = ([string]$texto).TrimStart([char]0xFEFF)
+  if ($texto.Trim() -eq '') { return @{ ok = $false; msg = 'Arquivo vazio.' } }
+  $linha1 = ($texto -split "`n")[0]; $sepN = ','; if ($linha1 -match ';') { $sepN = ';' }
+  try { $novo = @($texto | ConvertFrom-Csv -Delimiter $sepN) } catch { return @{ ok = $false; msg = 'Nao consegui ler o arquivo: ' + $_.Exception.Message } }
+  if ($novo.Count -eq 0 -or -not (@($novo[0].PSObject.Properties.Name) -contains 'numero')) { return @{ ok = $false; msg = 'Esse arquivo nao parece ser o cameras.csv baixado do app (falta a coluna numero). Nada foi alterado.' } }
+  LerCsv
+  $velho = @{}; $velhoRow = @{}
+  foreach ($r in $script:rows) {
+    $n = 0
+    if ([int]::TryParse((($r.($script:colN)) + '').Trim(), [ref]$n)) { $velhoRow[$n] = $r; $ipv = (($r.($script:colI)) + '').Trim(); if ($ipv -ne '') { $velho[$n] = $ipv } }
+  }
+  $out = @(); $mantidos = 0; $semIp = 0; $usados = @{}
+  foreach ($r in $novo) {
+    $n = 0
+    if (-not [int]::TryParse((($r.numero) + '').Trim(), [ref]$n)) { continue }
+    $usados[$n] = $true
+    $ip = ''; if ($velho.ContainsKey($n)) { $ip = $velho[$n]; $mantidos++ } elseif ($r.PSObject.Properties.Name -contains 'ip') { $ip = (($r.ip) + '').Trim() }
+    if ($ip -eq '') { $semIp++ }
+    $cod = ''; if ($r.PSObject.Properties.Name -contains 'codigo') { $cod = (($r.codigo) + '').Trim() }
+    $nm = ''; if ($r.PSObject.Properties.Name -contains 'nome') { $nm = (($r.nome) + '').Trim() }
+    $out += [pscustomobject]@{ numero = $n; ip = $ip; codigo = $cod; nome = $nm }
+  }
+  if ($out.Count -eq 0) { return @{ ok = $false; msg = 'Nenhuma camera valida no arquivo. Nada foi alterado.' } }
+  $orfas = @()
+  foreach ($k in $velho.Keys) { if (-not $usados.ContainsKey($k)) { $o = $velhoRow[$k]; $c1 = ''; $n1 = ''; if ($script:colC) { $c1 = (($o.($script:colC)) + '').Trim() }; if ($script:colNm) { $n1 = (($o.($script:colNm)) + '').Trim() }; $orfas += [pscustomobject]@{ numero = $k; ip = $velho[$k]; codigo = $c1; nome = $n1 } } }
+  try {
+    if (Test-Path $csvPath) { Copy-Item $csvPath ($csvPath + '.antes-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.bak') -Force }
+    $dir = Split-Path $csvPath -Parent
+    if ($orfas.Count -gt 0) { ($orfas | ConvertTo-Csv -Delimiter $script:sep -NoTypeInformation) | Set-Content -Path (Join-Path $dir 'ips-sem-par.csv') -Encoding UTF8 }
+    ($out | ConvertTo-Csv -Delimiter $script:sep -NoTypeInformation) | Set-Content -Path $csvPath -Encoding UTF8
+    $script:csvTime = $null; $script:rows = @(); $script:pingAt = [datetime]::MinValue
+  } catch { return @{ ok = $false; msg = 'Nao consegui salvar o cameras.csv. Ele esta aberto no Excel? Feche e tente de novo. (' + $_.Exception.Message + ')' } }
+  $m = 'Lista atualizada: ' + $out.Count + ' cameras. ' + $mantidos + ' IPs mantidos, ' + $semIp + ' sem IP.'
+  if ($orfas.Count -gt 0) { $m += ' ATENCAO: ' + $orfas.Count + ' IPs eram de cameras que nao existem mais no app; ficaram salvos em ips-sem-par.csv, na pasta do robo.' }
+  $m += ' A lista antiga ficou guardada em um arquivo .bak. Reinicie o robo.'
+  return @{ ok = $true; msg = $m }
+}
+
 function SalvarCampo($numero, $campo, $valor) {
   if ($campo -ne 'codigo' -and $campo -ne 'nome') { return @{ ok = $false; msg = 'Campo invalido.' } }
   $valor = (($valor + '') -replace '[\r\n]', ' ').Trim()
@@ -216,6 +255,7 @@ while ($true) {
           elseif ($d.acao -eq 'reiniciar') { PararRobo; SendJson $ctx (LigarRobo) }
           else { SendJson $ctx @{ ok = $false; msg = 'Acao desconhecida.' } 400 }
         } elseif ($path -eq '/api/ip' -and $d) { SendJson $ctx (SalvarIp $d.numero $d.ip) }
+        elseif ($path -eq '/api/importar' -and $d) { SendJson $ctx (ImportarCsv $d.texto) }
         elseif ($path -eq '/api/campo' -and $d) { SendJson $ctx (SalvarCampo $d.numero $d.campo $d.valor) }
         elseif ($path -eq '/api/testar') { Pingar $true; SendJson $ctx @{ ok = $true; msg = 'Testado.' } }
         else { SendJson $ctx @{ ok = $false; msg = 'Pedido invalido.' } 400 }

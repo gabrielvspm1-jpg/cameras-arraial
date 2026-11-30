@@ -63,6 +63,7 @@ h2{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;
     <div class="tools"><input type="search" id="q" placeholder="Buscar por sigla, nome ou IP"><button class="chip" data-f="todas" aria-pressed="true">Todas</button><button class="chip" data-f="off" aria-pressed="false">Sem resposta</button><button class="chip" data-f="semip" aria-pressed="false">Sem IP</button></div>
     <div class="tb"><table><thead><tr><th>Sigla</th><th>Nome / local</th><th>IP</th><th>Situação</th><th>Tempo</th></tr></thead><tbody id="tb"></tbody></table></div>
     <p style="color:var(--fg2);font-size:12px;margin:8px 0 0">Digite o IP (ou edite a sigla e o nome) e aperte Enter (ou clique fora) para salvar no cameras.csv. Depois, reinicie o robô.</p>
+    <p style="margin:8px 0 0"><button class="chip" id="imp">Atualizar lista com o CSV novo do app (mantém os IPs)</button><input type="file" id="impf" accept=".csv,text/csv,text/plain" hidden></p>
   </div>
   <div class="card"><h2>Registro do robô</h2><div class="log" id="log"></div></div>
 </div>
@@ -93,6 +94,8 @@ $('tb').addEventListener('change',async e=>{const i=e.target;
   if(i.classList.contains('ed')){const r=await api('/api/campo',{numero:+i.dataset.n,campo:i.dataset.c,valor:i.value});msg(r.msg);if(r.ok){i.dataset.v=i.value.trim();i.classList.remove('er');carregar()}else{i.classList.add('er');i.value=i.dataset.v}return}
   if(!i.classList.contains('ip'))return;
   const r=await api('/api/ip',{numero:+i.dataset.n,ip:i.value});msg(r.msg);if(r.ok){mudou=true;i.dataset.v=i.value.trim();i.classList.remove('er');carregar()}else{i.classList.add('er');i.value=i.dataset.v}});
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const t=await f.text();const r=await api('/api/importar',{texto:t});alert(r.msg);if(r.ok){mudou=true;carregar()}};
 $('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.classList.contains('ip')||e.target.classList.contains('ed')))e.target.blur()});
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));if(D)tabela()});
 $('q').oninput=()=>D&&tabela();
