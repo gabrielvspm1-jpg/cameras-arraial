@@ -22,13 +22,14 @@ button:hover{border-color:var(--cy)}button:disabled{opacity:.45;cursor:default}
 .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-input[type=search],.ip{background:#0a1222;color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit}
+input[type=search],.ip,.ed{background:#0a1222;color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit}
 input[type=search]{flex:1;min-width:160px}
 .chip{padding:6px 12px;border-radius:999px}.chip[aria-pressed=true]{border-color:var(--cy);color:var(--cy)}
 .tb{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
 table{width:100%;border-collapse:collapse}th,td{padding:7px 10px;text-align:left;border-bottom:1px solid #15203a;white-space:nowrap}
 th{position:sticky;top:0;background:#0b1424;color:var(--fg2);font-size:11px;letter-spacing:.1em;text-transform:uppercase;z-index:1}
 td.nm{white-space:normal;color:var(--fg2);max-width:280px}td.cod{font-weight:600}
+.ed{border-color:transparent;background:transparent}.ed:hover,.ed:focus{border-color:var(--line);background:#0a1222}.ed.er{border-color:var(--amber)}.ed.c{width:92px;font-weight:600}.ed.n{width:230px}
 .ip{width:150px;font-variant-numeric:tabular-nums}.ip.ok{border-color:#1f6f55}.ip.bad{border-color:#7a2a3a}.ip.er{border-color:var(--amber)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#475569}.dot.on{background:var(--on);box-shadow:0 0 8px var(--on)}.dot.off{background:var(--off);box-shadow:0 0 8px var(--off)}
 .log{background:#050a14;border:1px solid var(--line);border-radius:10px;height:62vh;overflow:auto;padding:10px;font:12px/1.5 Consolas,monospace;white-space:pre-wrap}
@@ -61,7 +62,7 @@ h2{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;
     <h2>Câmeras</h2>
     <div class="tools"><input type="search" id="q" placeholder="Buscar por sigla, nome ou IP"><button class="chip" data-f="todas" aria-pressed="true">Todas</button><button class="chip" data-f="off" aria-pressed="false">Sem resposta</button><button class="chip" data-f="semip" aria-pressed="false">Sem IP</button></div>
     <div class="tb"><table><thead><tr><th>Sigla</th><th>Nome / local</th><th>IP</th><th>Situação</th><th>Tempo</th></tr></thead><tbody id="tb"></tbody></table></div>
-    <p style="color:var(--fg2);font-size:12px;margin:8px 0 0">Digite o IP e aperte Enter (ou clique fora) para salvar no cameras.csv. Depois, reinicie o robô.</p>
+    <p style="color:var(--fg2);font-size:12px;margin:8px 0 0">Digite o IP (ou edite a sigla e o nome) e aperte Enter (ou clique fora) para salvar no cameras.csv. Depois, reinicie o robô.</p>
   </div>
   <div class="card"><h2>Registro do robô</h2><div class="log" id="log"></div></div>
 </div>
@@ -83,14 +84,16 @@ function render(){const r=D.robo,s=D.resumo;
   tabela();const L=$('log'),bottom=L.scrollTop+L.clientHeight>=L.scrollHeight-30;
   L.innerHTML=D.log.map(l=>{const c=/VOLTOU|Login feito|Monitorando/.test(l)?'v':(/CAIU/.test(l)?'c':(/Erro|Aviso|ignorada/.test(l)?'e':''));return '<div class="'+c+'">'+esc(l)+'</div>'}).join('')||'<div style="color:var(--fg2)">Sem registros ainda.</div>';
   if(bottom)L.scrollTop=L.scrollHeight}
-function tabela(){if(document.activeElement&&document.activeElement.classList.contains('ip'))return;
+function tabela(){if(document.activeElement&&(document.activeElement.classList.contains('ip')||document.activeElement.classList.contains('ed')))return;
   const q=$('q').value.trim().toLowerCase();
   const rows=D.cameras.filter(c=>(filtro==='todas'||(filtro==='off'&&c.ok===false)||(filtro==='semip'&&!c.ip))&&(!q||(c.codigo+' '+c.nome+' '+c.ip).toLowerCase().includes(q)));
   $('tb').innerHTML=rows.map(c=>{const st=!c.ip?'<span style="color:var(--fg2)">sem IP</span>':(c.ok?'<span class="dot on"></span>Responde':'<span class="dot off"></span>Sem resposta');
-    return '<tr><td class="cod">'+esc(c.codigo||c.numero)+'</td><td class="nm">'+esc(c.nome)+'</td><td><input class="ip '+(c.ip?(c.ok?'ok':'bad'):'')+'" data-n="'+c.numero+'" data-v="'+esc(c.ip)+'" value="'+esc(c.ip)+'" placeholder="0.0.0.0" spellcheck="false"></td><td>'+st+'</td><td>'+(c.ok?c.ms+' ms':'–')+'</td></tr>'}).join('')||'<tr><td colspan="5" style="color:var(--fg2);padding:18px">Nenhuma câmera.</td></tr>'}
-$('tb').addEventListener('change',async e=>{const i=e.target;if(!i.classList.contains('ip'))return;
+    return '<tr><td class="cod"><input class="ed c" data-n="'+c.numero+'" data-c="codigo" data-v="'+esc(c.codigo)+'" value="'+esc(c.codigo)+'" placeholder="'+c.numero+'" spellcheck="false"></td><td class="nm"><input class="ed n" data-n="'+c.numero+'" data-c="nome" data-v="'+esc(c.nome)+'" value="'+esc(c.nome)+'" placeholder="nome / local" spellcheck="false"></td><td><input class="ip '+(c.ip?(c.ok?'ok':'bad'):'')+'" data-n="'+c.numero+'" data-v="'+esc(c.ip)+'" value="'+esc(c.ip)+'" placeholder="0.0.0.0" spellcheck="false"></td><td>'+st+'</td><td>'+(c.ok?c.ms+' ms':'–')+'</td></tr>'}).join('')||'<tr><td colspan="5" style="color:var(--fg2);padding:18px">Nenhuma câmera.</td></tr>'}
+$('tb').addEventListener('change',async e=>{const i=e.target;
+  if(i.classList.contains('ed')){const r=await api('/api/campo',{numero:+i.dataset.n,campo:i.dataset.c,valor:i.value});msg(r.msg);if(r.ok){i.dataset.v=i.value.trim();i.classList.remove('er');carregar()}else{i.classList.add('er');i.value=i.dataset.v}return}
+  if(!i.classList.contains('ip'))return;
   const r=await api('/api/ip',{numero:+i.dataset.n,ip:i.value});msg(r.msg);if(r.ok){mudou=true;i.dataset.v=i.value.trim();i.classList.remove('er');carregar()}else{i.classList.add('er');i.value=i.dataset.v}});
-$('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ip'))e.target.blur()});
+$('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.classList.contains('ip')||e.target.classList.contains('ed')))e.target.blur()});
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));if(D)tabela()});
 $('q').oninput=()=>D&&tabela();
 async function acao(a,t){busy=true;if(D)render();msg(t);try{const r=await api('/api/robo',{acao:a});msg(r.msg);if(a!=='parar'&&r.ok)mudou=false}catch(e){msg('Não consegui falar com o painel.')}busy=false;carregar()}

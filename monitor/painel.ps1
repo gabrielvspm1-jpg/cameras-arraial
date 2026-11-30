@@ -119,6 +119,30 @@ function Estado {
   }
 }
 
+function SalvarCampo($numero, $campo, $valor) {
+  if ($campo -ne 'codigo' -and $campo -ne 'nome') { return @{ ok = $false; msg = 'Campo invalido.' } }
+  $valor = (($valor + '') -replace '[\r\n]', ' ').Trim()
+  LerCsv
+  if ($campo -eq 'codigo') { $col = $script:colC } else { $col = $script:colNm }
+  if (-not $col) {
+    $col = $campo
+    foreach ($r in $script:rows) { Add-Member -InputObject $r -NotePropertyName $col -NotePropertyValue '' -Force }
+    if ($campo -eq 'codigo') { $script:colC = $col } else { $script:colNm = $col }
+  }
+  $achou = $false
+  foreach ($r in $script:rows) {
+    $n = 0
+    if ([int]::TryParse((($r.($script:colN)) + '').Trim(), [ref]$n) -and $n -eq [int]$numero) { $r.$col = $valor; $achou = $true; break }
+  }
+  if (-not $achou) { return @{ ok = $false; msg = 'Camera nao encontrada no cameras.csv.' } }
+  try {
+    if (-not $script:backupFeito) { Copy-Item $csvPath ($csvPath + '.bak') -Force; $script:backupFeito = $true }
+    ($script:rows | ConvertTo-Csv -Delimiter $script:sep -NoTypeInformation) | Set-Content -Path $csvPath -Encoding UTF8
+    $script:csvTime = (Get-Item $csvPath).LastWriteTime
+  } catch { return @{ ok = $false; msg = 'Nao consegui salvar o cameras.csv. Ele esta aberto no Excel? Feche e tente de novo. (' + $_.Exception.Message + ')' } }
+  return @{ ok = $true; msg = 'Salvo no cameras.csv (nao precisa reiniciar o robo para sigla e nome).' }
+}
+
 function SalvarIp($numero, $ip) {
   $ip = ($ip + '').Trim()
   if ($ip -ne '' -and $ip -notmatch '^(\d{1,3}\.){3}\d{1,3}$') { return @{ ok = $false; msg = 'IP invalido. Use o formato 192.168.0.45 ou deixe em branco.' } }
@@ -192,6 +216,7 @@ while ($true) {
           elseif ($d.acao -eq 'reiniciar') { PararRobo; SendJson $ctx (LigarRobo) }
           else { SendJson $ctx @{ ok = $false; msg = 'Acao desconhecida.' } 400 }
         } elseif ($path -eq '/api/ip' -and $d) { SendJson $ctx (SalvarIp $d.numero $d.ip) }
+        elseif ($path -eq '/api/campo' -and $d) { SendJson $ctx (SalvarCampo $d.numero $d.campo $d.valor) }
         elseif ($path -eq '/api/testar') { Pingar $true; SendJson $ctx @{ ok = $true; msg = 'Testado.' } }
         else { SendJson $ctx @{ ok = $false; msg = 'Pedido invalido.' } 400 }
       }
