@@ -201,7 +201,7 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
   lin(ehOS?'Ordem de Serviço nº:':'Ocorrência nº:',ehOS?(o.os&&o.os.num):o.numero);
   if(ehOS){lin('Referente à ocorrência nº:',o.numero);lin('Data de emissão:',D(o.os&&o.os.data||Date.now()))}
   lin('Situação:',o.status);lin('Processo Administrativo:',I.processo);lin('Contrato Administrativo:',I.contrato);lin('Unidade:',I.unidade);
-  if(ehOS){lin('Contratada:',o.os&&o.os.empresa);lin('Preposto da contratada:',o.os&&o.os.preposto)}
+  if(ehOS){lin('Contratada:',o.os&&o.os.empresa)}
   d.h('2. Equipamento');
   lin('Câmera:',o.cod);lin('Nome / local:',o.nome);lin('Tipo:',o.tipoTxt);lin('Bairro:',o.bairro);lin('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'');
   d.h(ehOS?'3. Falha constatada':'3. Registro da indisponibilidade');
@@ -225,7 +225,7 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
     d.para('Realizar o atendimento técnico corretivo na câmera acima identificada, restabelecendo o seu pleno funcionamento (alimentação, conectividade, enlace de rede e gravação), nos prazos do nível de severidade indicado, e comunicar a conclusão à fiscalização do contrato.',{size:10});
     d.y+=4;lin('Serviço concluído em:',o.resolvidoEm?F(o.resolvidoEm):'');lin('Observações do técnico:',o.solucao||'')}
   d.y+=28;d.need(110);
-  const cols=ehOS?[['Gestor do contrato'],['Fiscal Técnico'],['Preposto da Contratada (ciente)']]:[['Fiscal Técnico'],['Gestor do contrato']];
+  const cols=ehOS?[['Gestor do contrato'],['Fiscal Técnico']]:[['Fiscal Técnico'],['Gestor do contrato']];
   const gw=(W-2*MX-10*(cols.length-1))/cols.length;
   cols.forEach((g,i)=>{const x=MX+i*(gw+10);d.line(x,d.y,x+gw,d.y,'#444444',.8);d.text(x+gw/2,d.y+12,g[0],{size:8.5,bold:true,align:'center'});d.text(x+gw/2,d.y+23,'Nome · Matrícula',{size:7.5,color:'#777777',align:'center'})});
   d.y+=50;d.text(MX,d.y,'Arraial do Cabo, '+D(Date.now())+'.',{size:9.5,color:'#444444'});

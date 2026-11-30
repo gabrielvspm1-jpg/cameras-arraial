@@ -171,7 +171,7 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   b+=kv(ehOS?'Ordem de Serviço nº:':'Ocorrência nº:',ehOS?(o.os&&o.os.num):o.numero);
   if(ehOS){b+=kv('Referente à ocorrência nº:',o.numero)+kv('Data de emissão:',D(o.os&&o.os.data||Date.now()))}
   b+=kv('Situação:',o.status)+kv('Processo Administrativo:',I.processo)+kv('Contrato Administrativo:',I.contrato)+kv('Unidade:',I.unidade);
-  if(ehOS)b+=kv('Contratada:',o.os&&o.os.empresa)+kv('Preposto da contratada:',o.os&&o.os.preposto);
+  if(ehOS)b+=kv('Contratada:',o.os&&o.os.empresa);
   b+=H('2. Equipamento');
   b+=kv('Câmera:',o.cod)+kv('Nome / local:',o.nome)+kv('Tipo:',o.tipoTxt)+kv('Bairro:',o.bairro)+kv('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'');
   b+=H(ehOS?'3. Falha constatada':'3. Registro da indisponibilidade');
@@ -188,8 +188,8 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   if(ehOS){b+=H((sn++)+'. Serviço a executar')+T('Realizar o atendimento técnico corretivo na câmera acima identificada, restabelecendo o seu pleno funcionamento (alimentação, conectividade, enlace de rede e gravação), nos prazos do nível de severidade indicado, e comunicar a conclusão à fiscalização do contrato.',{},{jc:'both'});
     b+=kv('Serviço concluído em:',o.resolvidoEm?F(o.resolvidoEm):'')+kv('Observações do técnico:',o.solucao||'')}
   b+=T('',{},{after:18});
-  const cols=ehOS?['Gestor do contrato','Fiscal Técnico','Preposto da Contratada (ciente)']:['Fiscal Técnico','Gestor do contrato'];
-  b+=SIG(cols,cols.length===3?[cm(5.4),cm(5.4),cm(5.4)]:[cm(8),cm(8)]);
+  const cols=ehOS?['Gestor do contrato','Fiscal Técnico']:['Fiscal Técnico','Gestor do contrato'];
+  b+=SIG(cols,[cm(8),cm(8)]);
   b+=T('Arraial do Cabo, '+D(Date.now())+'.',{sz:9.5,color:GRAY},{before:12});
   return build(pk,b,bgId,(ehOS?'Ordem de Serviço ':'Ocorrência ')+(ehOS?(o.os&&o.os.num):o.numero))};
 })();
