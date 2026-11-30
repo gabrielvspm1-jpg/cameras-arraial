@@ -200,7 +200,7 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   const cols=ehOS?['Gestor do contrato','Fiscal Técnico']:['Fiscal Técnico','Gestor do contrato'];
   b+=SIG(cols,[cm(8),cm(8)]);
   b+=T('Arraial do Cabo, '+D(Date.now())+'.',{sz:9.5,color:GRAY},{before:12});
-  if(ehSol){b+=PB+H((sn++)+'. Confirmação de execução (a ser preenchida e devolvida pelo executor)')+T('Declaro que o serviço descrito nesta solicitação foi executado.',{},{jc:'both'})
+  if(ehSol){b+=PB+H((sn++)+'. Confirmação de execução')+T('Declaro que o serviço descrito nesta solicitação foi executado.',{},{jc:'both'})
     +kv('Data da execução:','')+kv('Empresa / responsável:','')+kv('Observações:','')+T('',{},{after:18})+SIG(['Responsável pela execução'],[cm(8)])}
   return build(pk,b,bgId,(ehSol?'Solicitação ':ehOS?'Ordem de Serviço ':'Ocorrência ')+(ehOS?(o.os&&o.os.num):o.numero))};
 })();
