@@ -192,11 +192,22 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
   const D=t=>t?new Date(t).toLocaleDateString('pt-BR',Object.assign({day:'2-digit',month:'long',year:'numeric'},tz)):'—';
   const dur=ms=>{if(ms==null||ms<0)return '—';const m=Math.floor(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return (d?d+' d ':'')+(h%24?h%24+' h ':'')+(m%60)+' min'};
   const C=v=>(v===undefined||v===null||v==='')?'—':String(v);
-  const d=new Doc(),ehOS=tipo==='os';
-  d.text(MX,d.y+14,ehOS?(o.resolvidoEm?'ORDEM DE SERVIÇO · CONCLUÍDA':'ORDEM DE SERVIÇO'):'REGISTRO DE OCORRÊNCIA TÉCNICA',{size:15.5,bold:true,color:'#0B3D5C'});d.y+=22;
-  d.text(MX,d.y+14,ehOS?'MANUTENÇÃO CORRETIVA · CÂMERA DE MONITORAMENTO':'INDISPONIBILIDADE DE CÂMERA DE MONITORAMENTO',{size:10.5,bold:true,color:'#444444'});d.y+=26;
+  const d=new Doc(),ehOS=tipo==='os',ehSol=tipo==='sol';
+  d.text(MX,d.y+14,ehSol?'SOLICITAÇÃO DE SERVIÇO':(ehOS?(o.resolvidoEm?'ORDEM DE SERVIÇO · CONCLUÍDA':'ORDEM DE SERVIÇO'):'REGISTRO DE OCORRÊNCIA TÉCNICA'),{size:15.5,bold:true,color:'#0B3D5C'});d.y+=22;
+  d.text(MX,d.y+14,ehSol?String(o.tipoServ||'').toUpperCase():(ehOS?'MANUTENÇÃO CORRETIVA · CÂMERA DE MONITORAMENTO':'INDISPONIBILIDADE DE CÂMERA DE MONITORAMENTO'),{size:10.5,bold:true,color:'#444444'});d.y+=26;
   const lin=(a,b)=>{d.need(16);d.text(MX,d.y+11,a,{size:9.5,bold:true,color:'#333333'});const ls=wrap(C(b),W-2*MX-170,9.5,false);ls.forEach((l,i)=>{if(i)d.need(14);d.text(MX+170,d.y+11,l,{size:9.5,color:b?'#111111':'#8899A3'});if(i<ls.length-1)d.y+=13});d.y+=16};
   const I=opt.ident||{};
+  let sn=5;
+  if(ehSol){
+    d.h('1. Identificação');
+    lin('Solicitação nº:',o.numero);lin('Data da solicitação:',D(o.ini));lin('Situação:',o.status);lin('Prioridade:',o.prio);lin('Prazo desejado:',o.prazo?D(new Date(o.prazo+'T12:00:00').getTime()):'');
+    lin('Processo Administrativo:',I.processo);lin('Contrato Administrativo:',I.contrato);lin('Unidade:',I.unidade);lin('Contratada:',I.contratada);
+    d.h('2. Local');
+    if(o.cod)lin('Câmera / ponto de referência:',o.cod+(o.nome?' · '+o.nome:''));
+    lin('Endereço / local:',o.local);lin('Bairro:',o.bairro);lin('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'');
+    d.h('3. Serviço solicitado');lin('Tipo de serviço:',o.tipoServ);
+    sn=4;
+  }else{
   d.h('1. Identificação');
   lin(ehOS?'Ordem de Serviço nº:':'Ocorrência nº:',ehOS?(o.os&&o.os.num):o.numero);
   if(ehOS){lin('Referente à ocorrência nº:',o.numero);lin('Data de emissão:',D(o.os&&o.os.data||Date.now()))}
@@ -213,9 +224,9 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
   d.y+=4;d.h('4. Severidade e prazos de atendimento (SLA)');
   lin('Nível de severidade:',o.nivel?o.nivel.k+' — '+o.nivel.nome:'');
   if(o.nivel){lin('Resposta inicial até:',o.nivel.resp+' após o início ('+F(o.ini+o.nivel.respMs)+')');lin('Solução até:',o.nivel.sol+' após o início ('+F(o.ini+o.nivel.solMs)+')')}
-  let sn=5;
-  if(o.obs){d.h((sn++)+'. Descrição / observações');d.para(o.obs,{size:10})}
-  if(o.fotos&&o.fotos.length){d.h((sn++)+'. Registro fotográfico (causa / ocorrência)');
+  }
+  if(o.obs){d.h((sn++)+(ehSol?'. Descrição do serviço solicitado':'. Descrição / observações'));d.para(o.obs,{size:10})}
+  if(o.fotos&&o.fotos.length){d.h((sn++)+(ehSol?'. Registro fotográfico (local / referência)':'. Registro fotográfico (causa / ocorrência)'));
     const gap=10,cw=(W-2*MX-gap)/2,chh=170;let i=0;
     while(i<o.fotos.length){d.need(chh+8);const y0=d.y;
       for(let q=0;q<2&&i<o.fotos.length;q++,i++){const f=o.fotos[i],x=MX+q*(cw+gap),k=d.imgs.push(f)-1,sc=Math.min((cw-4)/f.w,(chh-4)/f.h),pw=f.w*sc,ph=f.h*sc;
@@ -229,6 +240,6 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
   const gw=(W-2*MX-10*(cols.length-1))/cols.length;
   cols.forEach((g,i)=>{const x=MX+i*(gw+10);d.line(x,d.y,x+gw,d.y,'#444444',.8);d.text(x+gw/2,d.y+12,g[0],{size:8.5,bold:true,align:'center'});d.text(x+gw/2,d.y+23,'Nome · Matrícula',{size:7.5,color:'#777777',align:'center'})});
   d.y+=50;d.text(MX,d.y,'Arraial do Cabo, '+D(Date.now())+'.',{size:9.5,color:'#444444'});
-  return d.build({titulo:(ehOS?'Ordem de Servico ':'Ocorrencia ')+C(ehOS?(o.os&&o.os.num):o.numero)},bg);
+  return d.build({titulo:(ehSol?'Solicitacao ':(ehOS?'Ordem de Servico ':'Ocorrencia '))+C(ehOS?(o.os&&o.os.num):o.numero)},bg);
 };
 })();

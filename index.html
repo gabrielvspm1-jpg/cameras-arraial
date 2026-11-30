@@ -711,7 +711,7 @@ $('zf').onclick=()=>{sel=null;sheet();draw();fit(vis(),false)};
 const OC_LV={N1:{k:'N1',nome:'Crítico',resp:'30 minutos',sol:'4 horas corridas',respMs:30*6e4,solMs:4*36e5},N2:{k:'N2',nome:'Alto',resp:'2 horas',sol:'12 horas corridas',respMs:2*36e5,solMs:12*36e5},N3:{k:'N3',nome:'Médio',resp:'4 horas',sol:'24 horas corridas',respMs:4*36e5,solMs:24*36e5},N4:{k:'N4',nome:'Baixo',resp:'8 horas',sol:'48 horas úteis',respMs:8*36e5,solMs:48*36e5}};
 const ocOpen=o=>o.status!=='Encerrada'&&(!o.fim||o.status==='Aberta'||o.status==='Em atendimento');
 let OCIGN={};
-let OC=[],OCL=false,ocUnsub=null,ocFilter='abertas',ocBusy=false;
+let OC=[],OCL=false,ocUnsub=null,ocFilter='abertas',ocBusy=false;let OCSOL=[],solFormEl=null;
 const OC_REF=()=>db.collection('config').doc('ocorrencias');
 const ocDur=ms=>{if(ms==null||ms<0)return '—';const m=Math.floor(ms/6e4),h=Math.floor(m/60),d=Math.floor(h/24);return (d?d+' d ':'')+(h%24?h%24+' h ':'')+(m%60)+' min'};
 const ocFmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'—';
@@ -729,7 +729,7 @@ async function ocTick(){if(!IS_ED||!db||!OCL||!statLoaded)return;
 }
 let OCAUTO=true;
 function ocInit(){if(ocUnsub||!db||!auth||!auth.currentUser)return;
-  ocUnsub=OC_REF().onSnapshot(d=>{const x=d.exists?d.data():{};OC=x.list||[];OCIGN=x.ign||{};OCAUTO=x.auto!==false;OCL=true;ocBadge();if(!$('v-ocorr').hidden)ocRender();ocTick()},e=>{OCL=false;if(!$('v-ocorr').hidden)$('oc-list').innerHTML='<div class="card oc-empty">Não foi possível ler as ocorrências: '+e.message+'</div>'});
+  ocUnsub=OC_REF().onSnapshot(d=>{const x=d.exists?d.data():{};OC=x.list||[];OCIGN=x.ign||{};OCSOL=x.sol||[];OCAUTO=x.auto!==false;OCL=true;ocBadge();if(!$('v-ocorr').hidden)ocRender();ocTick()},e=>{OCL=false;if(!$('v-ocorr').hidden)$('oc-list').innerHTML='<div class="card oc-empty">Não foi possível ler as ocorrências: '+e.message+'</div>'});
 }
 setInterval(()=>{ocBadge();ocInit();if(auth&&!auth.currentUser&&ocUnsub){ocUnsub();ocUnsub=null;OCL=false}ocTick();if(!$('v-ocorr').hidden)ocRender(true)},30000);setTimeout(ocInit,2500);setTimeout(ocInit,6000);
 function ocBadge(){const b=$('t-ocorr');if(!b)return;const n=OCL?OC.filter(ocOpen).length+ocPending().length:0;b.innerHTML='Ocorrências'+(n?'<span class="ocn">'+n+'</span>':'')}
@@ -739,7 +739,8 @@ function ocRender(soft){ocBadge();if(!$('v-ocorr'))return;ocInit();
   if(!OCL){li.innerHTML='<div class="card oc-empty">Carregando…</div>';return}
   const pend=ocPending(),abertas=OC.filter(ocOpen);
   bar.innerHTML='';const mk=(t,k)=>{const b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',ocFilter===k);b.innerHTML=t;b.onclick=()=>{ocFilter=k;ocRender()};bar.appendChild(b)};
-  mk('Abertas ('+abertas.length+')','abertas');mk('Histórico ('+OC.length+')','todas');
+  mk('Abertas ('+abertas.length+')','abertas');mk('Histórico ('+OC.length+')','todas');mk('Solicitações ('+OCSOL.length+')','sol');
+  if(IS_ED){const n=document.createElement('button');n.className='chip';n.style.cssText='color:var(--cy);border-color:var(--cy)';n.textContent='+ Nova solicitação';n.onclick=()=>{ocFilter='sol';if(!solFormEl)solFormEl=solForm();ocRender()};bar.appendChild(n)}
   if(IS_ED){const a=document.createElement('label');a.className='chip';a.style.cursor='pointer';a.innerHTML='<input type="checkbox" '+(OCAUTO?'checked':'')+' style="accent-color:#22D3EE"> Gerar automaticamente';a.querySelector('input').onchange=async e=>{try{await db.collection('config').doc('ocorrencias').set({auto:e.target.checked},{merge:true})}catch(x){toast('Erro: '+x.message)}};bar.appendChild(a)}
   if(IS_ED&&OC.length){const x=document.createElement('button');x.className='chip';x.style.color='var(--off)';const t0='Excluir tudo ('+OC.length+')';x.textContent=t0;let tx=0;
     x.onclick=async()=>{if(x.dataset.c!=='1'){x.dataset.c='1';x.textContent='Confirmar: excluir TUDO';clearTimeout(tx);tx=setTimeout(()=>{x.dataset.c='';x.textContent=t0},5000);return}
@@ -754,6 +755,10 @@ function ocRender(soft){ocBadge();if(!$('v-ocorr'))return;ocInit();
         const alvo=ocPending();try{await ocMutate((list,data)=>{data.ign=data.ign||{};alvo.forEach(p=>{data.ign[p.c.id]=p.ini})});toast('Zerado. Essas câmeras não vão gerar ocorrência por essa queda.')}catch(e){toast('Não foi possível zerar: '+e.message)}};
       w.appendChild(z);c.appendChild(w)}
     pe.appendChild(c)}
+  if(ocFilter==='sol'){li.innerHTML='';if(solFormEl&&IS_ED)li.appendChild(solFormEl);
+    const SL=OCSOL.slice().sort((a,b)=>b.criado-a.criado);
+    if(!SL.length&&!solFormEl)li.innerHTML='<div class="card oc-empty">Nenhuma solicitação ainda. Use "+ Nova solicitação" para pedir instalação de câmera, poste, poda de árvore ou outro serviço.</div>';
+    SL.forEach(x=>li.appendChild(solCard(x)));return}
   const L=(ocFilter==='abertas'?abertas:OC).slice().sort((a,b)=>b.ini-a.ini);
   li.innerHTML='';
   if(!L.length){li.innerHTML='<div class="card oc-empty">'+(ocFilter==='abertas'?'Nenhuma ocorrência aberta. Quando uma câmera passar de 15 minutos fora do ar, ela aparece aqui.':'Nenhuma ocorrência registrada ainda.')+'</div>';return}
@@ -806,10 +811,55 @@ async function ocPhUI(o,box){if(!box)return;const ed=IS_ED;let list=await ocPhLo
       box.appendChild(b);box.appendChild(f)}};
   draw()}
 async function ocPhPdf(o){const l=await ocPhLoad(o);const out=[];for(const d of l){try{const dim=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r([i.width,i.height]);i.onerror=j;i.src=d});out.push({w:dim[0],h:dim[1],data:atob(d.split(',')[1])})}catch(e){}}return out}
+
+/* ---------- solicitações de serviço (instalar câmera/poste, poda, etc.) ---------- */
+const SOL_TIPOS=['Instalação de câmera em poste existente','Instalação de poste e câmera','Poda de árvore','Manutenção / reparo de equipamento','Mudança de local de câmera','Outro serviço'];
+async function solMutate(fn){if(!db||!IS_ED)return null;let out=null;await db.runTransaction(async t=>{const d=await t.get(OC_REF());const data=d.exists?d.data():{};const sol=(data.sol||[]).slice();out=fn(sol);t.set(OC_REF(),{sol,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})});return out}
+function solNext(sol){const y=new Date().getFullYear();return 'SOL-'+y+'-'+String(sol.filter(x=>(x.numero||'').indexOf('SOL-'+y)===0).length+1).padStart(3,'0')}
+function solForm(){const w=document.createElement('div');w.className='card oc';
+  const lista=cams.slice().sort((a,b)=>pad(a.id).localeCompare(pad(b.id),'pt-BR',{numeric:true})),mapa={};lista.forEach(c=>{mapa[(pad(c.id)+' · '+cn(c)).toLowerCase()]=c});
+  w.innerHTML='<div class="oc-h"><b>Nova solicitação</b></div>'
+   +'<div class="oc-row"><label class="oc-m">Tipo <select data-k="tipo">'+SOL_TIPOS.map(t=>'<option>'+t+'</option>').join('')+'</select></label><label class="oc-m">Prioridade <select data-k="prio"><option>Normal</option><option>Urgente</option><option>Baixa</option></select></label><label class="oc-m">Prazo desejado <input type="date" data-k="prazo"></label></div>'
+   +'<input data-k="cam" list="sol-cams" placeholder="Câmera ou ponto de referência (digite a sigla ou o nome) — opcional" style="width:100%"><datalist id="sol-cams">'+lista.map(c=>'<option value="'+esc2(pad(c.id)+' · '+cn(c))+'">').join('')+'</datalist>'
+   +'<input data-k="local" placeholder="Local / endereço (ex.: Av. Pedro Francisco Sanches, em frente ao nº 14150)" style="width:100%">'
+   +'<input data-k="xy" placeholder="Coordenadas: latitude, longitude (ex.: -22.9667, -42.0278)" style="width:100%">'
+   +'<textarea data-k="desc" placeholder="Descreva o que precisa ser feito (ex.: instalar câmera no poste da esquina; podar a árvore que cobre a visão da câmera…)"></textarea>'
+   +'<label class="oc-m" data-w="off" hidden><input type="checkbox" data-k="off" style="accent-color:#22D3EE"> Deixar esta câmera offline agora e gerar a ocorrência</label>'
+   +'<div class="oc-row"><button class="btn pri" data-a="s">Salvar solicitação</button><button class="btn" data-a="sg">Salvar e gerar</button><span class="oc-m">em</span></div>';
+  const row=w.lastElementChild;row.insertBefore(fmtSelect(),null);const x=document.createElement('button');x.className='btn';x.textContent='Cancelar';row.appendChild(x);
+  const q=k=>w.querySelector('[data-k='+k+']'),camSel=()=>mapa[(q('cam').value||'').trim().toLowerCase()]||null;
+  q('cam').oninput=q('cam').onchange=()=>{const c=camSel();w.querySelector('[data-w=off]').hidden=!c||!c.on;if(c){if(!q('local').value)q('local').value=cn(c);if(!q('xy').value)q('xy').value=c.lat.toFixed(6)+', '+c.lon.toFixed(6)}};
+  x.onclick=()=>{solFormEl=null;ocRender()};
+  const salvar=async gerar=>{const c=camSel(),m=/(-?\d+[.,]\d+)\s*[,; ]\s*(-?\d+[.,]\d+)/.exec(q('xy').value||'');const desc=q('desc').value.trim(),local=q('local').value.trim();
+    if(!desc&&!local&&!c){toast('Preencha ao menos o local ou a descrição.');return}
+    const lat=m?parseFloat(m[1].replace(',','.')):(c?c.lat:null),lon=m?parseFloat(m[2].replace(',','.')):(c?c.lon:null);
+    const sol={id:'s'+Date.now(),tipo:q('tipo').value,prio:q('prio').value,prazo:q('prazo').value||'',cam:c?c.id:null,local,lat,lon,desc,criado:Date.now(),status:'Aberta',por:(auth.currentUser&&auth.currentUser.email)||''};
+    try{await solMutate(l=>{sol.numero=solNext(l);l.push(sol)});
+      if(q('off').checked&&c&&c.on){c.on=false;setStatus(c);try{renderPanel();draw()}catch(e){}}
+      solFormEl=null;toast('Solicitação '+sol.numero+' salva.');ocRender();if(gerar)solPDF(sol,getFmt())}catch(e){toast('Não foi possível salvar: '+e.message)}};
+  w.querySelector('[data-a=s]').onclick=()=>salvar(false);w.querySelector('[data-a=sg]').onclick=()=>salvar(true);return w}
+function solCard(x){const el=document.createElement('div');el.className='card oc';const ed=IS_ED,c=x.cam!=null?byId(x.cam):null,conc=x.status==='Concluída';
+  el.innerHTML='<div class="oc-h"><b>'+esc2(x.numero)+'</b> <span class="oc-m">'+esc2(x.tipo)+'</span><span class="oc-t '+(conc?'':'w')+'">'+esc2(x.status)+'</span></div>'
+   +'<div class="oc-m">'+ocFmt(x.criado)+' · prioridade '+esc2(x.prio||'Normal')+(x.prazo?' · prazo '+x.prazo.split('-').reverse().join('/'):'')+'</div>'
+   +'<div class="oc-m">'+(c?esc2(pad(c.id))+' · '+esc2(cn(c))+' · ':'')+esc2(x.local||'')+(x.lat!=null?' · '+x.lat.toFixed(5)+', '+x.lon.toFixed(5):'')+'</div>'
+   +'<textarea data-f="desc" '+(ed&&!conc?'':'disabled')+'>'+esc2(x.desc||'')+'</textarea><div class="oc-ph oc-row"></div>'
+   +'<div class="oc-row"><button class="btn" data-a="pdf">PDF</button><button class="btn" data-a="docx">Word</button>'+(ed&&!conc?'<button class="btn pri" data-a="ok">Marcar concluída</button>':'')+(ed?'<button class="btn" data-a="del" style="margin-left:auto;color:var(--off)">Excluir</button>':'')+'</div>';
+  ocPhUI(x,el.querySelector('.oc-ph'));
+  el.querySelector('[data-f=desc]').onchange=async e=>{try{await solMutate(l=>{const z=l.find(q=>q.id===x.id);if(z)z.desc=e.target.value})}catch(err){toast('Não foi possível salvar: '+err.message)}};
+  el.querySelector('[data-a=pdf]').onclick=()=>solPDF(x,'pdf');el.querySelector('[data-a=docx]').onclick=()=>solPDF(x,'docx');
+  const ok=el.querySelector('[data-a=ok]');if(ok)ok.onclick=async()=>{try{await solMutate(l=>{const z=l.find(q=>q.id===x.id);if(z){z.status='Concluída';z.concluidaEm=Date.now()}});toast('Solicitação concluída.')}catch(e){toast('Erro: '+e.message)}};
+  const bd=el.querySelector('[data-a=del]');if(bd)bd.onclick=()=>{if(bd.dataset.c!=='1'){bd.dataset.c='1';bd.textContent='Confirmar exclusão';setTimeout(()=>{bd.dataset.c='';bd.textContent='Excluir'},4000);return}
+    solMutate(l=>{const k=l.findIndex(z=>z.id===x.id);if(k>=0)l.splice(k,1)}).then(()=>{try{ocPhRef(x.id).delete();delete OCPH[x.id]}catch(e){}toast('Solicitação excluída.')}).catch(e=>toast('Não foi possível excluir: '+e.message))};
+  return el}
+async function solPDF(x,fm){fm=fm||'pdf';if(typeof gerarDocOcorrencia==='undefined'||(fm==='docx'&&typeof gerarDocOcorrenciaDOCX==='undefined')){alert('Atualize a página (Ctrl+Shift+R) para carregar o gerador.');return}
+  const c=x.cam!=null?byId(x.cam):null;
+  const dados={numero:x.numero,tipoServ:x.tipo,prio:x.prio||'Normal',prazo:x.prazo,cod:c?pad(c.id):'',nome:c?cn(c):'',bairro:c?ocBairro(c):(x.lat!=null?ocBairro({lat:x.lat,lon:x.lon}):''),lat:x.lat,lon:x.lon,local:x.local,obs:x.desc,ini:x.criado,status:x.status};
+  try{dados.fotos=await ocPhPdf(x);const u8=await (fm==='docx'?gerarDocOcorrenciaDOCX:gerarDocOcorrencia)('sol',dados,{ident:{processo:'6866/2025',contrato:'nº 060/2026',unidade:'Central Operacional SEMMU',contratada:'REAL SEG TECNOLOGIA E SOLUÇÕES LTDA.'}});dlFile(u8,x.numero,fm)}catch(e){toast('Não foi possível gerar o arquivo: '+e.message)}}
 function ocOS(o,el){if(el.querySelector('.oc-osf'))return;const w=document.createElement('div');w.className='oc-row oc-osf';let emp='',pre='';try{emp=localStorage.getItem('oc-emp')||'';pre=localStorage.getItem('oc-pre')||''}catch(e){}
   w.innerHTML='<input data-k="e" placeholder="Empresa contratada" value="'+esc2(emp)+'" style="flex:1 1 200px"><button class="btn pri">Gerar OS</button>';
+  w.insertBefore(fmtSelect(),w.querySelector('button'));
   w.querySelector('button').onclick=async()=>{const e=w.querySelector('[data-k=e]').value.trim(),p='';try{localStorage.setItem('oc-emp',e)}catch(x){}
-    try{const os=await ocMutate(list=>{const x=list.find(z=>z.id===o.id);if(!x)return null;x.os={num:ocNext(list,'os'),data:Date.now(),empresa:e,preposto:p};if(x.status==='Aberta')x.status='Em atendimento';return x.os});if(os){o.os=os;ocPDF('os',Object.assign({},o,{os}))}}catch(x){toast('Não foi possível gerar a OS: '+x.message)}};
+    try{const os=await ocMutate(list=>{const x=list.find(z=>z.id===o.id);if(!x)return null;x.os={num:ocNext(list,'os'),data:Date.now(),empresa:e,preposto:p};if(x.status==='Aberta')x.status='Em atendimento';return x.os});if(os){o.os=os;ocPDF('os',Object.assign({},o,{os}),w.querySelector('select.fmtsel').value)}}catch(x){toast('Não foi possível gerar a OS: '+x.message)}};
   el.appendChild(w)}
 function ocRes(o,el){if(el.querySelector('.oc-resf'))return;const w=document.createElement('div');w.className='oc-resf';w.style.cssText='display:grid;gap:8px';
   const d=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);

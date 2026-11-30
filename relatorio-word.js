@@ -164,9 +164,18 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   const F=t=>t?new Date(t).toLocaleDateString('pt-BR',Object.assign({day:'2-digit',month:'2-digit',year:'numeric'},tz))+' às '+new Date(t).toLocaleTimeString('pt-BR',Object.assign({hour:'2-digit',minute:'2-digit'},tz)):'—';
   const D=t=>t?new Date(t).toLocaleDateString('pt-BR',Object.assign({day:'2-digit',month:'long',year:'numeric'},tz)):'—';
   const dur=ms=>{if(ms==null||ms<0)return '—';const m=Math.floor(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return (d?d+' d ':'')+(h%24?h%24+' h ':'')+(m%60)+' min'};
-  const ehOS=tipo==='os',I=opt.ident||{};let b='';
-  b+=T(ehOS?(o.resolvidoEm?'ORDEM DE SERVIÇO · CONCLUÍDA':'ORDEM DE SERVIÇO'):'REGISTRO DE OCORRÊNCIA TÉCNICA',{b:1,sz:15.5,color:NAVY},{after:0});
-  b+=T(ehOS?'MANUTENÇÃO CORRETIVA · CÂMERA DE MONITORAMENTO':'INDISPONIBILIDADE DE CÂMERA DE MONITORAMENTO',{b:1,sz:10.5,color:GRAY},{after:8});
+  const ehOS=tipo==='os',ehSol=tipo==='sol',I=opt.ident||{};let b='';
+  b+=T(ehSol?'SOLICITAÇÃO DE SERVIÇO':ehOS?(o.resolvidoEm?'ORDEM DE SERVIÇO · CONCLUÍDA':'ORDEM DE SERVIÇO'):'REGISTRO DE OCORRÊNCIA TÉCNICA',{b:1,sz:15.5,color:NAVY},{after:0});
+  b+=T(ehSol?String(o.tipoServ||'').toUpperCase():ehOS?'MANUTENÇÃO CORRETIVA · CÂMERA DE MONITORAMENTO':'INDISPONIBILIDADE DE CÂMERA DE MONITORAMENTO',{b:1,sz:10.5,color:GRAY},{after:8});
+  let sn=5;
+  if(ehSol){
+    b+=H('1. Identificação')+kv('Solicitação nº:',o.numero)+kv('Data da solicitação:',D(o.ini))+kv('Situação:',o.status)+kv('Prioridade:',o.prio)+kv('Prazo desejado:',o.prazo?D(new Date(o.prazo+'T12:00:00').getTime()):'')+kv('Processo Administrativo:',I.processo)+kv('Contrato Administrativo:',I.contrato)+kv('Unidade:',I.unidade)+kv('Contratada:',I.contratada);
+    b+=H('2. Local');
+    if(o.cod)b+=kv('Câmera / ponto de referência:',o.cod+(o.nome?' · '+o.nome:''));
+    b+=kv('Endereço / local:',o.local)+kv('Bairro:',o.bairro)+kv('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'');
+    b+=H('3. Serviço solicitado')+kv('Tipo de serviço:',o.tipoServ);
+    sn=4;
+  }else{
   b+=H('1. Identificação');
   b+=kv(ehOS?'Ordem de Serviço nº:':'Ocorrência nº:',ehOS?(o.os&&o.os.num):o.numero);
   if(ehOS){b+=kv('Referente à ocorrência nº:',o.numero)+kv('Data de emissão:',D(o.os&&o.os.data||Date.now()))}
@@ -182,14 +191,14 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   b+=H('4. Severidade e prazos de atendimento (SLA)');
   b+=kv('Nível de severidade:',o.nivel?o.nivel.k+' — '+o.nivel.nome:'');
   if(o.nivel)b+=kv('Resposta inicial até:',o.nivel.resp+' após o início ('+F(o.ini+o.nivel.respMs)+')')+kv('Solução até:',o.nivel.sol+' após o início ('+F(o.ini+o.nivel.solMs)+')');
-  let sn=5;
-  if(o.obs)b+=H((sn++)+'. Descrição / observações')+T(o.obs,{},{jc:'both'});
-  if(o.fotos&&o.fotos.length)b+=H((sn++)+'. Registro fotográfico (causa / ocorrência)')+photoGrid(pk,o.fotos,2,8.0,7.0,false)+T('',{},{after:2});
+  }
+  if(o.obs)b+=H((sn++)+(ehSol?'. Descrição do serviço solicitado':'. Descrição / observações'))+T(o.obs,{},{jc:'both'});
+  if(o.fotos&&o.fotos.length)b+=H((sn++)+(ehSol?'. Registro fotográfico (local / referência)':'. Registro fotográfico (causa / ocorrência)'))+photoGrid(pk,o.fotos,2,8.0,7.0,false)+T('',{},{after:2});
   if(ehOS){b+=H((sn++)+'. Serviço a executar')+T('Realizar o atendimento técnico corretivo na câmera acima identificada, restabelecendo o seu pleno funcionamento (alimentação, conectividade, enlace de rede e gravação), nos prazos do nível de severidade indicado, e comunicar a conclusão à fiscalização do contrato.',{},{jc:'both'});
     b+=kv('Serviço concluído em:',o.resolvidoEm?F(o.resolvidoEm):'')+kv('Observações do técnico:',o.solucao||'')}
   b+=T('',{},{after:18});
   const cols=ehOS?['Gestor do contrato','Fiscal Técnico']:['Fiscal Técnico','Gestor do contrato'];
   b+=SIG(cols,[cm(8),cm(8)]);
   b+=T('Arraial do Cabo, '+D(Date.now())+'.',{sz:9.5,color:GRAY},{before:12});
-  return build(pk,b,bgId,(ehOS?'Ordem de Serviço ':'Ocorrência ')+(ehOS?(o.os&&o.os.num):o.numero))};
+  return build(pk,b,bgId,(ehSol?'Solicitação ':ehOS?'Ordem de Serviço ':'Ocorrência ')+(ehOS?(o.os&&o.os.num):o.numero))};
 })();
