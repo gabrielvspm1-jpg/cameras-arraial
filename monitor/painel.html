@@ -97,7 +97,7 @@ $('tb').addEventListener('change',async e=>{const i=e.target;
 $('imp').onclick=()=>$('impf').click();
 $('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const t=await f.text();const r=await api('/api/importar',{texto:t});alert(r.msg);if(r.ok){mudou=true;carregar()}};
 $('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.classList.contains('ip')||e.target.classList.contains('ed')))e.target.blur()});
-document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));if(D)tabela()});
+document.querySelectorAll('.chip[data-f]').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;document.querySelectorAll('.chip[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(D)tabela()});
 $('q').oninput=()=>D&&tabela();
 async function acao(a,t){busy=true;if(D)render();msg(t);try{const r=await api('/api/robo',{acao:a});msg(r.msg);if(a!=='parar'&&r.ok)mudou=false}catch(e){msg('Não consegui falar com o painel.')}busy=false;carregar()}
 $('bl').onclick=()=>acao('ligar','Ligando o robô…');$('br').onclick=()=>acao('reiniciar','Reiniciando o robô…');$('banb').onclick=()=>acao('reiniciar','Reiniciando o robô…');
