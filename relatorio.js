@@ -240,6 +240,10 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
   const gw=(W-2*MX-10*(cols.length-1))/cols.length;
   cols.forEach((g,i)=>{const x=MX+i*(gw+10);d.line(x,d.y,x+gw,d.y,'#444444',.8);d.text(x+gw/2,d.y+12,g[0],{size:8.5,bold:true,align:'center'});d.text(x+gw/2,d.y+23,'Nome · Matrícula',{size:7.5,color:'#777777',align:'center'})});
   d.y+=50;d.text(MX,d.y,'Arraial do Cabo, '+D(Date.now())+'.',{size:9.5,color:'#444444'});
+  if(ehSol){d.need(700);d.h((sn++)+'. Confirmação de execução (a ser preenchida e devolvida pelo executor)');
+    d.para('Declaro que o serviço descrito nesta solicitação foi executado.',{size:10});d.y+=4;
+    lin('Data da execução:','');lin('Empresa / responsável:','');lin('Observações:','');
+    d.y+=20;const sx=MX,sw=(W-2*MX)/2;d.line(sx,d.y,sx+sw,d.y,'#444444',.8);d.text(sx+sw/2,d.y+12,'Responsável pela execução',{size:8.5,bold:true,align:'center'});d.text(sx+sw/2,d.y+23,'Nome · Matrícula / CPF',{size:7.5,color:'#777777',align:'center'});d.y+=8}
   return d.build({titulo:(ehSol?'Solicitacao ':(ehOS?'Ordem de Servico ':'Ocorrencia '))+C(ehOS?(o.os&&o.os.num):o.numero)},bg);
 };
 })();
