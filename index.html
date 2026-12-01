@@ -780,6 +780,14 @@ function ocRender(soft){ocBadge();if(!$('v-ocorr'))return;ocInit();
   if(IS_ED){const n=document.createElement('button');n.className='oc-new';n.textContent='+ Nova solicitação';n.onclick=()=>{ocFilter='sol';if(!solFormEl)solFormEl=solForm();ocRender()};bar.appendChild(n)}
   const dt=document.createElement('details');dt.className='oc-menu';dt.innerHTML='<summary title="Mais opções">⋯</summary>';const mn=document.createElement('div');mn.className='oc-menu-in';
   if(IS_ED){const a=document.createElement('label');a.className='chip';a.style.cursor='pointer';a.innerHTML='<input type="checkbox" '+(OCAUTO?'checked':'')+' style="accent-color:#22D3EE"> Gerar automaticamente';a.querySelector('input').onchange=async e=>{try{await db.collection('config').doc('ocorrencias').set({auto:e.target.checked},{merge:true})}catch(x){toast('Erro: '+x.message)}};mn.appendChild(a)}
+  if(IS_ED&&db){const bk=document.createElement('button');bk.className='chip';bk.textContent='💾 Backup dos dados';bk.onclick=async()=>{bk.disabled=true;bk.textContent='Gerando backup…';try{
+    const out={app:'cameras-arraial',geradoEm:new Date().toISOString(),config:{},cameras:{}};
+    const [a,b]=await Promise.all([db.collection('config').get(),db.collection('cameras').get()]);
+    a.forEach(d=>out.config[d.id]=d.data());b.forEach(d=>out.cameras[d.id]=d.data());
+    const js=JSON.stringify(out,(k,v)=>v&&typeof v==='object'&&typeof v.toDate==='function'?{__ts:v.toDate().toISOString()}:v);
+    const u=URL.createObjectURL(new Blob([js],{type:'application/json'})),l=document.createElement('a'),d=new Date(),z=n=>String(n).padStart(2,'0');
+    l.href=u;l.download='backup-cameras-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    toast('Backup baixado ('+(a.size+b.size)+' registros).')}catch(e){toast('Falha no backup: '+e.message)}bk.disabled=false;bk.textContent='💾 Backup dos dados'};mn.appendChild(bk)}
   if(IS_ED&&OC.length){const x=document.createElement('button');x.className='chip';x.style.color='var(--off)';const t0='Excluir tudo ('+OC.length+')';x.textContent=t0;let tx=0;
     x.onclick=async()=>{if(x.dataset.c!=='1'){x.dataset.c='1';x.textContent='Confirmar: excluir TUDO';clearTimeout(tx);tx=setTimeout(()=>{x.dataset.c='';x.textContent=t0},5000);return}
       const off=cams.filter(c=>!c.on&&ATS[c.id]).map(c=>[c.id,ATS[c.id].getTime()]);
