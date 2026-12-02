@@ -485,6 +485,7 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
   <label class="ef">Coordenadas (cole do Google Maps)<input id="ed-xy" type="text" autocomplete="off" inputmode="decimal" placeholder="-22.966000, -42.026000"></label>
   <div class="hint">No Google Maps, clique com o botão direito no local e clique nos números para copiar. Pode colar aqui.</div>
   <label class="ef">Status<select id="ed-on"><option value="1">Online</option><option value="0">Offline</option></select></label>
+  <label class="ef">Observação do poste <span style="opacity:.6">(sai no relatório)</span><input id="ed-nota" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: Câmera 2 (PTZ) fora do ar"></label>
   <div class="err" id="ed-err" role="alert"></div>
   <div class="acts"><button type="submit" class="btn pri" id="ed-save">Salvar</button><button type="button" class="btn" id="ed-cancel">Cancelar</button><button type="button" class="btn danger" id="ed-del">Excluir</button></div>
 </form></div>
@@ -493,7 +494,7 @@ const TYPES=[["OCR","#22D3EE"],["Facial","#A78BFA"],["360°","#F5B84B"],["Comum"
 const LATM=110900,LONM=102500,LAT0=-22.97,LON0=-42.026;
 const cams=[],STAT={},ATS={};
 function loadList(arr){
-  cams.length=0;const used=new Set();arr.forEach((r,i)=>{let id=+r.i||i+1;while(used.has(id))id++;used.add(id);cams.push({id,lat:+r.a,lon:+r.o,t:+r.t,name:String(r.n),cod:r.k?String(r.k):'',on:STAT[id]!==false})});cams.sort((a,b)=>a.id-b.id);
+  cams.length=0;const used=new Set();arr.forEach((r,i)=>{let id=+r.i||i+1;while(used.has(id))id++;used.add(id);cams.push({id,lat:+r.a,lon:+r.o,t:+r.t,name:String(r.n),cod:r.k?String(r.k):'',nota:r.x?String(r.x):'',on:STAT[id]!==false})});cams.sort((a,b)=>a.id-b.id);
   if(typeof rebuildMarkers==='function')rebuildMarkers();
   if(map&&!mapReady&&cams.length&&!$('v-mapa').hidden){mapReady=true;fit(cams,true)}
   refresh();
@@ -1082,7 +1083,7 @@ function showPh(d){const i=$('ph-img');if(d){i.src=d;i.hidden=false;$('ph-empty'
 let edCam=null;
 function saveList(){
   if(!db)return Promise.reject(new Error('sem conexão com o banco'));
-  const list=cams.map(c=>{const r={i:c.id,a:c.lat,o:c.lon,t:c.t,n:c.name};if(c.cod)r.k=c.cod;return r});
+  const list=cams.map(c=>{const r={i:c.id,a:c.lat,o:c.lon,t:c.t,n:c.name};if(c.cod)r.k=c.cod;if(c.nota)r.x=c.nota;return r});
   return db.collection('config').doc('cameras').set({list,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
 }
 function openEd(c,pos){if(!IS_ED){toast('Seu acesso é somente para visualização.');return}
@@ -1092,7 +1093,7 @@ function openEd(c,pos){if(!IS_ED){toast('Seu acesso é somente para visualizaç�
   else{const mx=cams.reduce((m,x)=>Math.max(m,x.id),0)+1;$('edt').textContent='Nova câmera';$('ed-n').value=mx;$('ed-cod').textContent='Código: automático, pelo bairro';sl.value=3;$('ed-name').value='';
     const p=pos||{lat:-22.9667,lng:-42.0278};$('ed-xy').value=p.lat.toFixed(6)+', '+p.lng.toFixed(6);$('ed-on').value='1';$('ed-del').hidden=true;
     if(!pos){const def=$('ed-xy').value;livePos().then(g=>{if(g&&!$('edbg').hidden&&$('ed-xy').value===def&&!edCam){$('ed-xy').value=g.lat.toFixed(6)+', '+g.lon.toFixed(6);const er=$('ed-err');er.textContent='Localização preenchida com o GPS do celular.';setTimeout(()=>{if(er.textContent.indexOf('GPS do celular')>0)er.textContent=''},4000)}})}}
-  $('edbg').hidden=false;setTimeout(()=>$('ed-name').focus(),50);
+  $('ed-nota').value=(c&&c.nota)||'';$('edbg').hidden=false;setTimeout(()=>$('ed-name').focus(),50);
 }
 function closeEd(){$('edbg').hidden=true;edCam=null}
 $('ed-cancel').onclick=closeEd;
@@ -1149,7 +1150,7 @@ $('edf').addEventListener('submit',e=>{
   const oldId=edCam&&edCam.id;let c=edCam;
   if(c){c.id=id;c.name=nm||('Sem nome '+pad(id));c.t=t;c.lat=lat;c.lon=lon;c.on=on}
   else{c={id,name:nm||('Sem nome '+pad(id)),t,lat,lon,on};cams.push(c)}
-  cams.sort((x,y)=>x.id-y.id);STAT[id]=on;
+  c.nota=$('ed-nota').value.trim().slice(0,300);cams.sort((x,y)=>x.id-y.id);STAT[id]=on;
   const ops=[saveList()],ts=db?firebase.firestore.FieldValue.serverTimestamp():0;
   if(db){if(edPhoto!==undefined){PH[id]=edPhoto;ops.push(edPhoto?fotoRef(id).set({d:edPhoto,at:ts}):fotoRef(id).delete())}
    else if(oldId&&oldId!==id){ops.push(getPhoto(oldId).then(d=>{PH[id]=d;delete PH[oldId];return d?Promise.all([fotoRef(id).set({d,at:ts}),fotoRef(oldId).delete()]):0}))}}

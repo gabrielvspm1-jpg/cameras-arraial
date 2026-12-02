@@ -103,6 +103,9 @@ window.gerarRelatorioDOCX=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt
   const offl=cams.filter(c=>!c.on);
   if(!offl.length)b+=T('Na data de referência, nenhuma câmera está registrada como fora de operação.',{},{jc:'both'});
   else b+=dataTable([cm(1.9),cm(7.3),cm(2.5),cm(4.5)],['Nº','Identificação','Tipo','Fora de operação desde'],offl.map(c=>[pad(c.id),cn(c),TYPES[c.t][0],fmt(ATS[c.id])]),8.5,null,(i)=>i===3?['C62A47',1]:null);
+  const nt=cams.filter(c=>c.nota);
+  if(nt.length)b+=T('Observações sobre câmeras instaladas nos postes:',{b:1},{before:8})+dataTable([cm(1.9),cm(5),cm(9.3)],['Nº','Poste / identificação','Observação'],nt.map(c=>[pad(c.id),cn(c),c.nota]),8.5);
+
   b+=H('4. Relação completa das câmeras');
   b+=dataTable([cm(1.8),cm(5),cm(1.7),cm(1.6),cm(2.8),cm(3.8)],['Nº','Identificação','Tipo','Situação','Última atualização','Coordenadas (lat, long)'],cams.map(c=>[pad(c.id),cn(c),TYPES[c.t][0],c.on?'Online':'Offline',fmt(ATS[c.id]),c.lat.toFixed(6)+', '+c.lon.toFixed(6)]),7.5,null,(i,v)=>i===3?[v==='Online'?'0E8F63':'C62A47',1]:null);
   b+=T('',{},{after:2})+T('Observação: a situação de cada câmera (online ou offline) é registrada pelo operador do sistema. A coluna "Última atualização" indica quando esse registro foi feito pela última vez; "—" significa que a situação não foi alterada desde o cadastro da câmera.',{sz:9,color:'555555'},{jc:'both'});
