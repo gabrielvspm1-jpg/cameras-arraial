@@ -1,0 +1,17 @@
+# Publica o app no Firebase Hosting (cameras-arraial.web.app) a cada atualização na branch main.
+# Requer o segredo FIREBASE_SERVICE_ACCOUNT_CAMERAS_ARRAIAL (criado por: firebase init hosting:github).
+name: Deploy no Firebase Hosting
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CAMERAS_ARRAIAL }}
+          channelId: live
+          projectId: cameras-arraial
