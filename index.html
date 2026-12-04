@@ -562,7 +562,7 @@ $('f-status').addEventListener('click',e=>{const b=e.target.closest('.chip');if(
 (function(){const f=()=>{$('clk').textContent=new Date().toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'America/Sao_Paulo'}).replace(/\./g,'')};f();setInterval(f,1000);
   const im=new Image();im.onload=()=>$('hero').style.setProperty('--hero-img','url(banner.jpg)');im.src='banner.jpg'})();
 /* ---------- fotos do mês (guardadas no banco até gerar o relatório) ---------- */
-const EDITORS=['secmobilidadeurbana@gmail.com','secsegurancapublica@arraial.gov'];let IS_ED=false,MONT=null;function monUI(){const m=$('mon');if(!m)return;if(!MONT){m.hidden=true;return}const min=Math.max(0,Math.round((Date.now()-MONT)/60000)),ok=min<=3;m.hidden=false;m.className='mon'+(ok?'':' old');m.innerHTML='<i></i>'+(ok?'Monitoramento automático ativo · verificado há '+(min<1?'menos de 1':min)+' min':'Monitoramento automático parado há '+(min>=120?Math.round(min/60)+' h':min+' min')+' · status pode estar desatualizado')}setInterval(monUI,30000);
+const EDITORS=['secmobilidadeurbana@gmail.com'];let ACCESS=null;let IS_ED=false,MONT=null;function monUI(){const m=$('mon');if(!m)return;if(!MONT){m.hidden=true;return}const min=Math.max(0,Math.round((Date.now()-MONT)/60000)),ok=min<=3;m.hidden=false;m.className='mon'+(ok?'':' old');m.innerHTML='<i></i>'+(ok?'Monitoramento automático ativo · verificado há '+(min<1?'menos de 1':min)+' min':'Monitoramento automático parado há '+(min>=120?Math.round(min/60)+' h':min+' min')+' · status pode estar desatualizado')}setInterval(monUI,30000);
 const DBR=()=>{try{return db}catch(e){return null}};
 const FM={ldb:null,rows:[],ready:null,unsub:null,tm:0,
   lopen(){return this.ldb||(this.ldb=new Promise((res,rej)=>{const q=indexedDB.open('cam-fotos-mes',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))},
@@ -1015,11 +1015,12 @@ function refresh(){try{autoNum()}catch(e){}kpis();if(typeof fotosMig==='function
   $('lgv').textContent='';
   firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   let unsub=null,unsub2=null,unsub3=null;
-  auth.onAuthStateChanged(u=>{
+  auth.onAuthStateChanged(async u=>{
     $('login').hidden=!!u;$('out').hidden=!u;$('usrw').hidden=!u;$('usr').textContent=u?u.email:'';
     if(unsub){unsub();unsub=null}
     if(unsub2){unsub2();unsub2=null}
-    IS_ED=!!u&&EDITORS.indexOf((u.email||'').toLowerCase())>=0;document.body.classList.toggle('viewer',!!u&&!IS_ED);
+    ACCESS=null;if(u&&EDITORS.indexOf((u.email||'').toLowerCase())<0){try{const dd=await Promise.race([db.collection('acessos').doc((u.email||'').toLowerCase()).get(),new Promise((_,j)=>setTimeout(j,4000))]);ACCESS=dd.exists?dd.data().nivel:null}catch(e){}}
+    IS_ED=!!u&&(EDITORS.indexOf((u.email||'').toLowerCase())>=0||ACCESS==='editar'||ACCESS==='total');document.body.classList.toggle('viewer',!!u&&!IS_ED);
     if(u&&IS_ED)FM.start();else FM.stop();
     if(u)ZO.start();else ZO.stop();
     if(unsub3){unsub3();unsub3=null}

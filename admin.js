@@ -3,11 +3,11 @@
    O app funciona normalmente mesmo que este arquivo falhe: tudo aqui é protegido por try/catch. */
 (function(){
 'use strict';
-var ADMINS=['secmobilidadeurbana@gmail.com','secsegurancapublica@arraial.gov'];
+var ADMINS=['secmobilidadeurbana@gmail.com'];
 var TZ='America/Sao_Paulo';
 var RULES_URL='https://console.firebase.google.com/project/cameras-arraial/firestore/databases/-default-/rules';
-var RULE_SNIPPET="    match /logs/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];\n      allow create: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow update, delete: if false;\n    }";
-var PRES_SNIPPET="    match /presence/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];\n      allow create, update: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow delete: if request.auth != null;\n    }";
+var RULE_SNIPPET="    match /logs/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() == 'secmobilidadeurbana@gmail.com';\n      allow create: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow update, delete: if false;\n    }";
+var PRES_SNIPPET="    match /presence/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() == 'secmobilidadeurbana@gmail.com';\n      allow create, update: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow delete: if request.auth != null;\n    }";
 var CATS={
   sessao:{n:'Sessão',c:'#22D3EE',i:'⏻'},
   nav:{n:'Navegação',c:'#A78BFA',i:'◈'},
@@ -17,9 +17,12 @@ var CATS={
   sol:{n:'Solicitações',c:'#F472B6',i:'✦'},
   doc:{n:'Documentos',c:'#38BDF8',i:'❖'},
   ui:{n:'Cliques',c:'#8FA0B8',i:'◌'},
+  acesso:{n:'Acessos',c:'#FACC15',i:'⚿'},
   sys:{n:'Sistema',c:'#94A3B8',i:'⚙'}
 };
-var CAT_ORDER=['sessao','nav','cameras','status','oc','sol','doc','ui','sys'];
+var CAT_ORDER=['sessao','nav','cameras','status','oc','sol','doc','acesso','ui','sys'];
+var RULES_FULL=["rules_version = '2';","service cloud.firestore {","  match /databases/{database}/documents {","    function me() { return request.auth.token.email.lower(); }","    function nivelDe() {","      return exists(/databases/$(database)/documents/acessos/$(me()))","        ? get(/databases/$(database)/documents/acessos/$(me())).data.nivel : 'ver';","    }","    function isEditor() {","      return request.auth != null","        && (me() in [","          'secmobilidadeurbana@gmail.com',","          'secmobilidadeurbana2026@gmail.com',","          'sem-uso@exemplo.invalid'","        ] || nivelDe() in ['editar', 'total']);","    }","    function isAdm() {","      return request.auth != null","        && (me() == 'secmobilidadeurbana@gmail.com' || nivelDe() == 'total');","    }","    match /cameras/{id} {","      allow read: if request.auth != null;","      allow write: if isEditor();","    }","    match /config/{id} {","      allow read: if request.auth != null;","      allow write: if isEditor();","    }","    match /acessos/{em} {","      allow read: if request.auth != null && (isAdm() || em == me());","      allow create, update: if isAdm() && request.resource.data.nivel in ['ver', 'editar', 'total'];","      allow delete: if isAdm() && em != 'secmobilidadeurbana@gmail.com';","    }","    match /presence/{id} {","      allow read: if isAdm();","      allow create, update: if request.auth != null","        && request.resource.data.u == me();","      allow delete: if request.auth != null;","    }","    match /logs/{id} {","      allow read: if isAdm();","      allow create: if request.auth != null","        && request.resource.data.u == me();","      allow update, delete: if false;","    }","  }","}"].join('\n');
+var NIVEIS=[['ver','Só visualiza','vê tudo, não altera nada'],['editar','Edita','altera câmeras, ocorrências e solicitações'],['total','Total (ADM)','edita + engrenagem, registro e acessos']];
 var VIEWS={painel:'Painel',mapa:'Mapa',zona:'Zonas',ocorr:'Ocorrências'};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -66,7 +69,7 @@ function startBeat(){clearInterval(PR.hb);beat();PR.hb=setInterval(beat,40000)}
 function stopBeat(){clearInterval(PR.hb);PR.hb=0}
 function onlineNow(){var cut=Date.now()-PRES_MS;return PR.rows.filter(function(r){return r.at>=cut}).sort(function(a,b){return b.at-a.at})}
 function onlineSig(){return onlineNow().map(function(r){return r.id+'|'+r.p}).join(',')+(PR.denied?'!':'')}
-function presChanged(){if(!P.open)return;var sg=onlineSig();if(sg!==PR.sig){PR.sig=sg;render()}}
+function presChanged(){if(!P.open)return;var sg=onlineSig();if(sg!==PR.sig){PR.sig=sg;rsoft()}}
 function subscribePres(){if(PR.unsub){try{PR.unsub()}catch(e){}PR.unsub=null}if(!ready())return;
   try{PR.unsub=db.collection('presence').onSnapshot(function(sn){PR.denied=false;var old=Date.now()-36e5;
     PR.rows=sn.docs.map(function(d){var x=d.data();x.id=d.id;var t=x.t&&x.t.toDate?x.t.toDate().getTime():0;x.at=t||x.ts||0;if(x.at&&x.at<old&&d.id!==SID){try{d.ref.delete()}catch(e){}}return x});presChanged()},
@@ -154,13 +157,15 @@ function camDiffPrime(){PREV=camSnap()}
 
 /* sessão / rede / erros / cliques */
 var explicit=false,errN=0;
+function checkAdm(u){var em=(u.email||'').toLowerCase();if(ADMINS.indexOf(em)>=0)return Promise.resolve(true);
+  try{return db.collection('acessos').doc(em).get().then(function(d){return !!(d.exists&&d.data().nivel==='total')},function(){return false})}catch(e){return Promise.resolve(false)}}
 function installSession(){
   if(typeof auth==='undefined'||!auth)return;
   var lf=$('lf');if(lf)lf.addEventListener('submit',function(){explicit=true},true);
   var out=$('out');if(out)out.addEventListener('click',function(e){if(!ready())return;e.stopImmediatePropagation();e.preventDefault();var done=false,go=function(){if(done)return;done=true;try{auth.signOut()}catch(x){}};
     var p=log('sessao','sair','Saiu do app (logout)',{});unbeat();stopBeat();setTimeout(go,1500);Promise.resolve(p).then(go,go)},true);
   auth.onAuthStateChanged(function(u){
-    var adm=!!u&&ADMINS.indexOf((u.email||'').toLowerCase())>=0;gearShow(adm);
+    if(u)checkAdm(u).then(gearShow);else gearShow(false);
     if(!u){try{sessionStorage.removeItem('adm_s')}catch(e){}stopBeat();if(P.open)closeP();return}
     flush();startBeat();var first=true;try{first=!sessionStorage.getItem('adm_s');sessionStorage.setItem('adm_s','1')}catch(e){}
     if(first)log('sessao',explicit?'login':'abrir',explicit?'Fez login no app':'Abriu o app (sessão ativa)',{dispositivo:dev(),tela:VIEWS[view()],versao:VER});
@@ -229,6 +234,11 @@ function css(){if($('adm-css'))return;var s=document.createElement('style');s.id
 +'.adm-warn{border:1px solid rgba(245,184,75,.5);background:linear-gradient(135deg,rgba(245,184,75,.1),rgba(251,113,133,.06));border-radius:18px;padding:18px;display:grid;gap:12px}.adm-warn h3{margin:0;font:700 15px "Chakra Petch",Inter,sans-serif;letter-spacing:.06em;color:#F5B84B}.adm-warn ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:13.5px;color:#D5DFEE}.adm-warn pre{margin:0;padding:12px;border-radius:12px;background:#04080f;border:1px solid rgba(143,160,184,.25);color:#CFE3F5;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre}'
 +'.adm-st{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(143,160,184,.14);font-size:13px}.adm-st:first-of-type{border-top:0}.adm-st i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 10px var(--c)}.adm-st div{flex:1;min-width:0;overflow-wrap:anywhere}.adm-st small{color:#6F819B;display:block}.adm-st time{color:#B8C6DB;font:500 12px "Chakra Petch",Inter,sans-serif;white-space:nowrap}'
 +'.adm-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#34D399;box-shadow:0 0 10px #34D399;margin-right:10px;animation:admblink 1.4s ease-in-out infinite}.adm-on{border-color:rgba(52,211,153,.35)}.adm-onl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}.adm-ou{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid rgba(52,211,153,.25);background:rgba(52,211,153,.06);min-width:0}.adm-ou b{display:block;font-size:14px;overflow-wrap:anywhere}.adm-ou em{font-style:normal;color:#8FA0B8;font-weight:400;font-size:12px}.adm-ou small{display:block;color:#8FA0B8;font-size:11.5px;margin-top:2px}'
++'.adm-fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:12px}.adm-fg label{display:grid;gap:6px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#8FA0B8;min-width:0}.adm-fg .adm-in{flex:none;width:100%;box-sizing:border-box;text-transform:none;letter-spacing:0}.adm-pw{display:flex;gap:6px;min-width:0}.adm-pw .adm-in{flex:1 1 0}'
++'.adm-niv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-bottom:14px}.adm-nv{text-align:left;border:1px solid rgba(143,160,184,.25);border-radius:14px;background:rgba(11,18,32,.7);color:#B8C6DB;padding:11px 13px;cursor:pointer;font:inherit;transition:.2s;display:grid;gap:3px}.adm-nv b{font:600 13px "Chakra Petch",Inter,sans-serif;letter-spacing:.06em}.adm-nv small{color:#6F819B;font-size:11.5px}.adm-nv[aria-pressed=true]{border-color:#22D3EE;background:linear-gradient(135deg,rgba(34,211,238,.16),rgba(167,139,250,.14));color:#fff;box-shadow:0 0 18px rgba(34,211,238,.18)}'
++'.adm-b.pri{background:linear-gradient(135deg,#0E7490,#6D28D9);border-color:#22D3EE}.adm-b.dng{border-color:#FB7185;color:#FB7185}.adm-b[disabled]{opacity:.5;cursor:wait}.adm-hint{font-size:12px;color:#6F819B}.adm-msg{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:13px}.adm-msg.err{background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);color:#FDA4AF}.adm-msg.info{background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.3);color:#A5F3FC}'
++'.adm-ok{margin-top:12px;padding:12px;border-radius:14px;border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.07);display:grid;gap:10px;font-size:13px;color:#A7F3D0}.adm-ok pre{margin:0;padding:10px;border-radius:10px;background:#04080f;color:#E6EDF7;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.adm-ok .adm-b{justify-self:start}'
++'.adm-acl{display:grid;gap:8px}.adm-ar{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid rgba(143,160,184,.16);border-radius:14px;background:rgba(9,15,29,.7);flex-wrap:wrap}.adm-ai{flex:1 1 200px;min-width:0}.adm-ai b{display:block;font-size:14px;overflow-wrap:anywhere}.adm-ai small{color:#8FA0B8;font-size:11.5px}.adm-sel{flex:0 0 150px!important;padding:8px 10px!important;font-size:13px!important}.adm-tag{font:600 11px "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#22D3EE;border:1px solid rgba(34,211,238,.4);border-radius:999px;padding:5px 12px}'
 +'@media(max-width:760px){.adm-kpis{grid-template-columns:repeat(2,1fr)}.adm-k b{font-size:25px}.adm-ti h2{font-size:16px}.ai-dr{grid-template-columns:1fr;gap:2px}.adm-seg button{padding:9px 10px;font-size:11px}.adm-mi{grid-template-columns:78px 1fr 30px}}'
 +'@media(prefers-reduced-motion:reduce){#adm *,.adm-gear{animation:none!important;transition:none!important}}';
 document.head.appendChild(s)}
@@ -245,8 +255,8 @@ function build(){if($('adm'))return;css();var d=document.createElement('div');d.
   addEventListener('keydown',function(e){if(e.key==='Escape'&&P.open)closeP()})}
 
 function openP(){build();var el=$('adm');el.hidden=false;P.open=true;P.anim=true;document.body.style.overflow='hidden';requestAnimationFrame(function(){el.classList.add('on')});try{log('sys','admin','Abriu o painel de administração',{})}catch(e){}
-  subscribe();subscribePres();render();clearInterval(P.tickT);P.tickT=setInterval(tick,15000)}
-function closeP(){var el=$('adm');if(!el)return;el.classList.remove('on');P.open=false;document.body.style.overflow='';clearInterval(P.tickT);if(P.unsub){try{P.unsub()}catch(e){}P.unsub=null}if(PR.unsub){try{PR.unsub()}catch(e){}PR.unsub=null}PR.sig='';P.loaded=false;P.fresh={};setTimeout(function(){if(!P.open)el.hidden=true},350)}
+  subscribe();subscribePres();subscribeAc();render();clearInterval(P.tickT);P.tickT=setInterval(tick,15000)}
+function closeP(){var el=$('adm');if(!el)return;el.classList.remove('on');P.open=false;document.body.style.overflow='';clearInterval(P.tickT);if(P.unsub){try{P.unsub()}catch(e){}P.unsub=null}if(PR.unsub){try{PR.unsub()}catch(e){}PR.unsub=null}if(AC.unsub){try{AC.unsub()}catch(e){}AC.unsub=null}PR.sig='';P.loaded=false;P.fresh={};setTimeout(function(){if(!P.open)el.hidden=true},350)}
 function tick(){if(!P.open)return;document.querySelectorAll('[data-rel]').forEach(function(n){n.textContent=rel(+n.dataset.rel)});var lv=$('adm-live');if(lv)lv.classList.toggle('off',!navigator.onLine);presChanged()}
 
 function subscribe(){if(!ready()){P.err={code:'sem-login'};return}
@@ -254,8 +264,8 @@ function subscribe(){if(!ready()){P.err={code:'sem-login'};return}
   try{P.unsub=db.collection('logs').orderBy('ts','desc').limit(P.limit).onSnapshot(function(snap){
     var first=!P.loaded;P.loaded=true;P.err=null;
     if(!first){snap.docChanges().forEach(function(ch){if(ch.type==='added'){P.fresh[ch.doc.id]=1;(function(id){setTimeout(function(){delete P.fresh[id]},2600)})(ch.doc.id)}})}
-    P.rows=snap.docs.map(function(x){var o=x.data();o.id=x.id;return o});render()},
-    function(err){P.err=err;P.loaded=true;render()})}catch(e){P.err=e;render()}}
+    P.rows=snap.docs.map(function(x){var o=x.data();o.id=x.id;return o});rsoft()},
+    function(err){P.err=err;P.loaded=true;rsoft()})}catch(e){P.err=e;render()}}
 
 function periodMs(){var p=PERIODS.filter(function(x){return x[0]===P.period})[0];return p?p[2]:0}
 function filtered(){var ms=periodMs(),cut=ms?Date.now()-ms:0,q=P.q.trim().toLowerCase();
@@ -272,6 +282,7 @@ function countUp(el,to){var from=+el.dataset.v||0;el.dataset.v=to;if(!P.anim||fr
 
 function setupCard(){return '<div class="adm-warn"><h3>⚠ Falta liberar o registro no Firestore</h3><div style="font-size:13.5px;color:#D5DFEE">O app já está registrando tudo, mas o banco de dados ainda não aceita gravar nem ler a coleção <b>logs</b>. É um passo único:</div><ol><li>Abra as <b>Regras</b> do Firestore (botão abaixo) na conta dona do projeto.</li><li>Dentro de <code>match /databases/{database}/documents { … }</code>, depois dos blocos que já existem, <b>cole</b> o trecho abaixo. Não apague nada do que já está lá.</li><li>Clique em <b>Publicar</b> e volte aqui. Esta tela se atualiza sozinha.</li></ol><pre id="adm-rule">'+esc(RULE_SNIPPET)+'</pre><div class="adm-row"><button class="adm-b" id="adm-copy" type="button">Copiar trecho</button><a class="adm-b" href="'+RULES_URL+'" target="_blank" rel="noopener" style="text-decoration:none">Abrir regras do Firestore ↗</a></div></div>'}
 
+function rsoft(){var a=document.activeElement;if(P.tab==='access'&&a&&a.closest&&a.closest('#adm-wrap')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;render()}
 function render(){var wrap=$('adm-wrap');if(!wrap)return;var body=$('adm-body'),st=body?body.scrollTop:0;
   var rows=filtered(),prow=periodRows(),html='';
   var users={};P.rows.forEach(function(r){users[r.u]=1});
@@ -284,8 +295,8 @@ function render(){var wrap=$('adm-wrap');if(!wrap)return;var body=$('adm-body'),
   html+='<div class="adm-kpis">'+kp.map(function(k,i){return '<div class="adm-k'+(P.anim?' in':'')+'" style="--c:'+k[2]+';--d:'+i+'"><b data-cu="'+k[1]+'" data-v="'+(P.anim?0:k[1])+'">'+k[1].toLocaleString('pt-BR')+'</b><span>'+k[0]+'</span>'+(i===0?spark(prow):'')+'</div>'}).join('')
     +'<div class="adm-k'+(P.anim?' in':'')+'" style="--c:#34D399;--d:3"><b data-rel="'+lastTs+'">'+(lastTs?rel(lastTs):'—')+'</b><span>Último evento</span></div></div>';
   html+=onlineHtml(onl);
-  html+='<div class="adm-row">'+seg([['feed','Atividade'],['users','Pessoas'],['stats','Visão geral'],['state','Estado']],'tab',P.tab)+'<span class="adm-sp"></span>'+seg(PERIODS.map(function(p){return [p[0],p[1]]}),'period',P.period)+'</div>';
-  if(P.tab==='feed')html+=feedHtml(rows,prow,users);else if(P.tab==='users')html+=usersHtml(prow);else if(P.tab==='stats')html+=statsHtml(prow);else html+=stateHtml();
+  html+='<div class="adm-row">'+seg([['feed','Atividade'],['users','Pessoas'],['access','Acessos'],['stats','Visão geral'],['state','Estado']],'tab',P.tab)+'<span class="adm-sp"></span>'+seg(PERIODS.map(function(p){return [p[0],p[1]]}),'period',P.period)+'</div>';
+  if(P.tab==='feed')html+=feedHtml(rows,prow,users);else if(P.tab==='users')html+=usersHtml(prow);else if(P.tab==='access')html+=accessHtml();else if(P.tab==='stats')html+=statsHtml(prow);else html+=stateHtml();
   wrap.innerHTML=html;
   wrap.querySelectorAll('[data-cu]').forEach(function(n){countUp(n,+n.dataset.cu)});
   bind(wrap);if(body)body.scrollTop=st;P.anim=false;
@@ -359,6 +370,46 @@ function statesRows(){if(!P.states.length)return '<div style="color:#6F819B;font
 function loadStates(force){if(!ready())return;if(!force&&P.states&&Date.now()-P.statesAt<30000)return;P.statesAt=Date.now();
   try{db.collection('cameras').orderBy('at','desc').limit(25).get().then(function(sn){P.states=sn.docs.map(function(d){var x=d.data();return {id:+d.id,on:x.on,by:x.by,at:x.at&&x.at.toDate?x.at.toDate().getTime():0}});var box=$('adm-states');if(box&&P.tab==='state')box.innerHTML=statesRows()}).catch(function(){P.states=[];var box=$('adm-states');if(box)box.innerHTML=statesRows()})}catch(e){}}
 
+/* ================= acessos (criar contas e dar permissão) ================= */
+var AC={rows:[],unsub:null,denied:false,form:{email:'',pass:'',nome:'',nivel:'editar',show:false},busy:false,msg:null,last:null,confirm:''};
+function subscribeAc(){if(AC.unsub){try{AC.unsub()}catch(e){}AC.unsub=null}if(!ready())return;
+  try{AC.unsub=db.collection('acessos').onSnapshot(function(sn){AC.denied=false;AC.rows=sn.docs.map(function(d){var x=d.data();x.id=d.id;return x});rsoft()},function(err){if(err&&err.code==='permission-denied')AC.denied=true;AC.rows=[];rsoft()})}catch(e){}}
+function genPass(){var a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',o='';try{var u=new Uint32Array(10);crypto.getRandomValues(u);for(var i=0;i<10;i++)o+=a[u[i]%a.length]}catch(e){for(var j=0;j<10;j++)o+=a[Math.floor(Math.random()*a.length)]}return o}
+function nivelLabel(n){var x=NIVEIS.filter(function(v){return v[0]===n})[0];return x?x[1]:n}
+function accessRows(){var m={};
+  ADMINS.forEach(function(e){m[e]={email:e,nivel:'total',fixo:true}});
+  AC.rows.forEach(function(x){var e=(x.email||x.id||'').toLowerCase();if(!e)return;m[e]=m[e]&&m[e].fixo?m[e]:{email:e,nivel:x.nivel||'ver',nome:x.nome||'',por:x.por||'',ts:x.ts||0,doc:true}});
+  P.rows.concat(PR.rows).forEach(function(r){var e=(r.u||'').toLowerCase();if(e&&!m[e])m[e]={email:e,nivel:'ver',semDoc:true}});
+  var on={};onlineNow().forEach(function(r){on[r.u]=1});
+  return Object.keys(m).map(function(k){m[k].on=!!on[k];return m[k]}).sort(function(a,b){return (b.on-a.on)||((b.fixo?1:0)-(a.fixo?1:0))||a.email.localeCompare(b.email)})}
+function accessHtml(){var F=AC.form,h='';
+  if(AC.denied)h+='<div class="adm-warn"><h3>⚠ Falta liberar “Acessos” nas regras</h3><div style="font-size:13.5px;color:#D5DFEE">Uma vez só: abra as regras do Firestore, selecione <b>tudo</b> (Ctrl+A), apague, cole o texto abaixo e clique em <b>Publicar</b>. Ele já inclui tudo o que existia (câmeras, config, logs e presença).</div><pre id="adm-rule3">'+esc(RULES_FULL)+'</pre><div class="adm-row"><button class="adm-b" id="adm-copy3" type="button">Copiar regras completas</button><a class="adm-b" href="'+RULES_URL+'" target="_blank" rel="noopener" style="text-decoration:none">Abrir regras do Firestore ↗</a></div></div>';
+  h+='<div class="adm-card'+(P.anim?' in':'')+'" id="adm-form"><h3>Novo acesso</h3><div class="adm-fg"><label>E-mail<input class="adm-in" id="af-email" type="email" autocomplete="off" placeholder="pessoa@exemplo.com" value="'+esc(F.email)+'"></label><label>Nome (opcional)<input class="adm-in" id="af-nome" type="text" autocomplete="off" placeholder="Ex.: Fulano · Secretaria" value="'+esc(F.nome)+'"></label><label>Senha<span class="adm-pw"><input class="adm-in" id="af-pass" type="'+(F.show?'text':'password')+'" autocomplete="new-password" placeholder="mín. 6 caracteres" value="'+esc(F.pass)+'"><button type="button" class="adm-b" id="af-gen">Gerar</button><button type="button" class="adm-b" id="af-eye">'+(F.show?'Ocultar':'Ver')+'</button></span></label></div>'
+   +'<div class="adm-niv">'+NIVEIS.map(function(n){return '<button type="button" class="adm-nv" data-nv="'+n[0]+'" aria-pressed="'+(F.nivel===n[0])+'"><b>'+n[1]+'</b><small>'+n[2]+'</small></button>'}).join('')+'</div>'
+   +'<div class="adm-row"><button class="adm-b pri" id="af-go" type="button"'+(AC.busy?' disabled':'')+'>'+(AC.busy?'Criando…':'Criar conta e liberar')+'</button><span class="adm-hint">Deixe a senha em branco para só liberar o acesso de uma conta que já existe.</span></div>';
+  if(AC.msg)h+='<div class="adm-msg '+AC.msg.k+'">'+esc(AC.msg.t)+'</div>';
+  if(AC.last)h+='<div class="adm-ok"><b>✔ Pronto. Passe estes dados:</b><pre id="adm-cred">'+esc(AC.last.txt)+'</pre><button class="adm-b" id="af-cp" type="button">Copiar dados de acesso</button></div>';
+  h+='</div>';
+  var rows=accessRows();
+  h+='<div class="adm-card'+(P.anim?' in':'')+'"><h3>Quem tem acesso · '+rows.length+'</h3><div class="adm-acl">'+rows.map(function(x){var cf=AC.confirm===x.email;
+    return '<div class="adm-ar">'+avatar(x.email,true)+'<div class="adm-ai"><b>'+esc(x.email)+(x.on?' <i class="adm-dot" style="margin:0 0 0 6px"></i>':'')+'</b><small>'+(x.nome?esc(x.nome)+' · ':'')+(x.fixo?'dono (fixo)':(x.semDoc?'só visualiza (sem cadastro de nível)':(x.por?'liberado por '+esc(x.por.split('@')[0]):'')))+'</small></div>'
+     +(x.fixo?'<span class="adm-tag">Total</span>':'<select class="adm-in adm-sel" data-lv="'+esc(x.email)+'">'+NIVEIS.map(function(n){return '<option value="'+n[0]+'"'+(n[0]===x.nivel?' selected':'')+'>'+n[1]+'</option>'}).join('')+'</select><button class="adm-b" type="button" data-rs="'+esc(x.email)+'" title="Enviar e-mail de redefinição de senha">Senha</button>'+(x.doc?'<button class="adm-b'+(cf?' dng':'')+'" type="button" data-rm="'+esc(x.email)+'">'+(cf?'Confirmar?':'Remover')+'</button>':''))+'</div>'}).join('')+'</div><div class="adm-hint" style="margin-top:10px">“Remover” volta a pessoa para só visualizar. Para apagar a conta de vez, use o console do Firebase (Authentication).</div></div>';
+  return h}
+function amsg(k,t){AC.msg={k:k,t:t};render()}
+function setNivel(email,nivel,extra){return db.collection('acessos').doc(email).set(Object.assign({email:email,nivel:nivel,por:myEmail(),ts:Date.now()},extra||{}),{merge:true})}
+function accessErr(e){if(e&&e.code==='permission-denied'){AC.denied=true;return 'Sem permissão: cole as regras completas (cartão amarelo acima).'}return 'Não foi possível: '+((e&&e.message)||e)}
+function criar(){var F=AC.form,em=F.email.trim().toLowerCase();AC.msg=null;AC.last=null;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){amsg('err','Digite um e-mail válido.');return}
+  if(F.pass&&F.pass.length<6){amsg('err','A senha precisa de pelo menos 6 caracteres.');return}
+  var nome=F.nome.trim(),nv=F.nivel,url=location.origin+location.pathname;AC.busy=true;render();
+  var fin=function(created,note){return setNivel(em,nv,{nome:nome}).then(function(){log('acesso',created?'criar':'liberar',(created?'Criou a conta ':'Liberou o acesso de ')+em+' como '+nivelLabel(nv),{email:em,nivel:nivelLabel(nv),nome:nome,contaNova:created});
+    AC.last={txt:'App: '+url+'\nE-mail: '+em+(created?'\nSenha: '+F.pass:'')+'\nAcesso: '+nivelLabel(nv)};AC.msg=note?{k:'info',t:note}:null;AC.form.email='';AC.form.pass='';AC.form.nome='';AC.busy=false;render()},function(e){AC.busy=false;amsg('err',accessErr(e))})};
+  if(!F.pass){fin(false,'Sem senha: liberei só o nível de uma conta que já existe.');return}
+  var app=null;try{app=firebase.initializeApp(auth.app.options,'sec'+Date.now())}catch(e){AC.busy=false;amsg('err','Não foi possível iniciar a criação da conta.');return}
+  app.auth().createUserWithEmailAndPassword(em,F.pass).then(function(){return app.auth().signOut()}).then(function(){return fin(true)},function(e){
+    if(e&&e.code==='auth/email-already-in-use')return fin(false,'Essa conta já existia: a senha não foi alterada, só o nível de acesso. Se ela esqueceu a senha, use o botão “Senha” na lista.');
+    AC.busy=false;amsg('err',e&&e.code==='auth/weak-password'?'Senha fraca: use pelo menos 6 caracteres.':e&&e.code==='auth/operation-not-allowed'?'Criação por e-mail e senha está desativada no Firebase.':'Não foi possível criar a conta ('+((e&&e.code)||e)+').')}).then(function(){try{app.delete()}catch(e){}})}
+
 function bind(wrap){
   wrap.querySelectorAll('[data-seg]').forEach(function(sg){sg.querySelectorAll('button').forEach(function(b){b.onclick=function(){var k=sg.dataset.seg;if(k==='tab'){P.tab=b.dataset.v;P.anim=true;if(P.tab==='state')P.statesAt=0}else{P.period=b.dataset.v;P.anim=false;if(periodMs()>864e5*1&&P.rows.length>=P.limit&&P.limit<5000){P.limit=Math.min(5000,P.limit*2);subscribe()}}
     var i=Array.prototype.indexOf.call(sg.children,b);sg.style.setProperty('--i',i);setTimeout(render,k==='tab'?180:0)}})});
@@ -371,6 +422,14 @@ function bind(wrap){
   wrap.querySelectorAll('[data-user]').forEach(function(c){c.onclick=function(){P.user=c.dataset.user;P.tab='feed';P.anim=true;render()}});
   var cp=$('adm-copy');if(cp)cp.onclick=function(){var t=RULE_SNIPPET,ok=function(){cp.textContent='✔ Copiado!'},bad=function(){var r=document.createRange();r.selectNodeContents($('adm-rule'));var s=getSelection();s.removeAllRanges();s.addRange(r);cp.textContent='Selecionado: use Ctrl+C'};
     try{navigator.clipboard.writeText(t).then(ok,bad)}catch(e){bad()}};
+  var fe=$('af-email');if(fe){fe.oninput=function(){AC.form.email=fe.value};$('af-nome').oninput=function(){AC.form.nome=this.value};$('af-pass').oninput=function(){AC.form.pass=this.value};
+    $('af-gen').onclick=function(){AC.form.pass=genPass();AC.form.show=true;render()};$('af-eye').onclick=function(){AC.form.show=!AC.form.show;render()};
+    wrap.querySelectorAll('[data-nv]').forEach(function(b){b.onclick=function(){AC.form.nivel=b.dataset.nv;render()}});$('af-go').onclick=criar;
+    var cc=$('af-cp');if(cc)cc.onclick=function(){var t=AC.last.txt;try{navigator.clipboard.writeText(t).then(function(){cc.textContent='✔ Copiado!'},function(){var r=document.createRange();r.selectNodeContents($('adm-cred'));var s=getSelection();s.removeAllRanges();s.addRange(r);cc.textContent='Selecionado: Ctrl+C'})}catch(e){}}}
+  wrap.querySelectorAll('[data-lv]').forEach(function(sl){sl.onchange=function(){var em=sl.dataset.lv,nv=sl.value;setNivel(em,nv).then(function(){log('acesso','nivel','Mudou o acesso de '+em+' para '+nivelLabel(nv),{email:em,nivel:nivelLabel(nv)});AC.msg={k:'info',t:'Acesso de '+em+': '+nivelLabel(nv)+'.'};render()},function(e){amsg('err',accessErr(e))})}});
+  wrap.querySelectorAll('[data-rs]').forEach(function(b){b.onclick=function(){var em=b.dataset.rs;try{auth.sendPasswordResetEmail(em).then(function(){log('acesso','senha','Enviou e-mail de redefinição de senha para '+em,{email:em});amsg('info','E-mail de redefinição enviado para '+em+'.')},function(e){amsg('err','Não foi possível enviar ('+((e&&e.code)||e)+').')})}catch(e){}}});
+  wrap.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){var em=b.dataset.rm;if(AC.confirm!==em){AC.confirm=em;render();setTimeout(function(){if(AC.confirm===em){AC.confirm='';if(P.open)rsoft()}},4000);return}AC.confirm='';db.collection('acessos').doc(em).delete().then(function(){log('acesso','remover','Removeu o nível de acesso de '+em+' (volta a só visualizar)',{email:em});AC.msg={k:'info',t:em+' voltou a só visualizar.'};render()},function(e){amsg('err',accessErr(e))})}});
+  var cp3=$('adm-copy3');if(cp3)cp3.onclick=function(){var ok=function(){cp3.textContent='✔ Copiado!'},bad=function(){var r=document.createRange();r.selectNodeContents($('adm-rule3'));var s=getSelection();s.removeAllRanges();s.addRange(r);cp3.textContent='Selecionado: use Ctrl+C'};try{navigator.clipboard.writeText(RULES_FULL).then(ok,bad)}catch(e){bad()}};
   var cp2=$('adm-copy2');if(cp2)cp2.onclick=function(){var ok=function(){cp2.textContent='✔ Copiado!'},bad=function(){var r=document.createRange();r.selectNodeContents($('adm-rule2'));var s=getSelection();s.removeAllRanges();s.addRange(r);cp2.textContent='Selecionado: use Ctrl+C'};try{navigator.clipboard.writeText(PRES_SNIPPET).then(ok,bad)}catch(e){bad()}};
   var rs=$('adm-rs');if(rs)rs.onclick=function(){P.states=null;var b=$('adm-states');if(b)b.innerHTML='<div style="color:#6F819B;font-size:13px">Carregando…</div>';loadStates(true)}}
 

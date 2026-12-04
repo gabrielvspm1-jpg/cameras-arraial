@@ -1,13 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Editores e o robo do monitor: podem ler e gravar. Qualquer outro usuario logado so le.
+    function me() { return request.auth.token.email.lower(); }
+    function nivelDe() {
+      return exists(/databases/$(database)/documents/acessos/$(me()))
+        ? get(/databases/$(database)/documents/acessos/$(me())).data.nivel : 'ver';
+    }
     function isEditor() {
       return request.auth != null
-        && request.auth.token.email.lower() in [
+        && (me() in [
           'secmobilidadeurbana@gmail.com',
-          'EMAIL_DO_ROBO@gmail.com'
-        ];
+          'secmobilidadeurbana2026@gmail.com',
+          'sem-uso@exemplo.invalid'
+        ] || nivelDe() in ['editar', 'total']);
+    }
+    function isAdm() {
+      return request.auth != null
+        && (me() == 'secmobilidadeurbana@gmail.com' || nivelDe() == 'total');
     }
     match /cameras/{id} {
       allow read: if request.auth != null;
@@ -17,19 +26,22 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if isEditor();
     }
-    match /logs/{id} {
-      allow read: if request.auth != null
-        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];
-      allow create: if request.auth != null
-        && request.resource.data.u == request.auth.token.email.lower();
-      allow update, delete: if false;
+    match /acessos/{em} {
+      allow read: if request.auth != null && (isAdm() || em == me());
+      allow create, update: if isAdm() && request.resource.data.nivel in ['ver', 'editar', 'total'];
+      allow delete: if isAdm() && em != 'secmobilidadeurbana@gmail.com';
     }
     match /presence/{id} {
-      allow read: if request.auth != null
-        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];
+      allow read: if isAdm();
       allow create, update: if request.auth != null
-        && request.resource.data.u == request.auth.token.email.lower();
+        && request.resource.data.u == me();
       allow delete: if request.auth != null;
+    }
+    match /logs/{id} {
+      allow read: if isAdm();
+      allow create: if request.auth != null
+        && request.resource.data.u == me();
+      allow update, delete: if false;
     }
   }
 }
