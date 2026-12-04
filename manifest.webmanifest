@@ -2,7 +2,7 @@
   "name": "Central de câmeras",
   "short_name": "Câmeras",
   "description": "Monitoramento das câmeras de Arraial do Cabo",
-  "id": "./?app=3",
+  "id": "./?app=4",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,7 +10,8 @@
   "theme_color": "#050914",
   "lang": "pt-BR",
   "icons": [
-    {"src": "icon-192.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "icon-192.png?v=4", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png?v=4", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png?v=4", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
