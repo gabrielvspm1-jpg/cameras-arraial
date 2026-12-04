@@ -688,6 +688,7 @@ function fmOpen(){$('fmbg').hidden=false;fmRender().then(()=>fmRescan()).catch((
     const fm=getFmt();if(fm==='docx'&&typeof gerarRelatorioDOCX==='undefined'){alert('Atualize a página (Ctrl+Shift+R) para carregar o gerador Word.');b.disabled=false;return}
     try{const u8=await (fm==='docx'?gerarRelatorioDOCX:gerarRelatorioPDF)(cams,TYPES,ATS,'',pad,cn,fotos,ro);
       dlFile(u8,'relatorio-cameras-arraial-do-cabo-'+new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}),fm);
+      try{ADM.log('doc','relatorio','Gerou o relatório mensal em '+(fm==='docx'?'Word':'PDF'),{formato:fm,pontos:cams.length,fotos:fotos.length,tamanhoKB:Math.round(u8.length/1024)})}catch(e){}
       if(fotos.length)askClear(fotos.length)
     }catch(e){alert('Erro ao gerar o relatório: '+e.message)}finally{b.disabled=false}}})();
 
@@ -752,7 +753,7 @@ const ocDur=ms=>{if(ms==null||ms<0)return '—';const m=Math.floor(ms/6e4),h=Mat
 const ocFmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'—';
 function ocBairro(c){try{if(ZD){const f=ZD.bairros.find(f=>inFeat(f,c.lat,c.lon));if(f)return f.n.replace(/\(.*?\)/g,'').trim()}}catch(e){}return ''}
 function ocPending(){const now=Date.now();return cams.filter(c=>!c.on&&ATS[c.id]&&now-ATS[c.id].getTime()>15*6e4&&!OC.some(o=>o.cam===c.id&&!o.fim)&&OCIGN[c.id]!==ATS[c.id].getTime()).map(c=>({c,ini:ATS[c.id].getTime()}))}
-async function ocMutate(fn){if(!db||!IS_ED)return null;let out=null;await db.runTransaction(async t=>{const d=await t.get(OC_REF());const data=d.exists?d.data():{};const list=(data.list||[]).slice();out=fn(list,data);t.set(OC_REF(),{list,ign:data.ign||{},auto:data.auto!==false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})});return out}
+async function ocMutate(fn){if(!db||!IS_ED)return null;let out=null,bf=null,af=null;await db.runTransaction(async t=>{const d=await t.get(OC_REF());const data=d.exists?d.data():{};const list=(data.list||[]).slice();bf=JSON.parse(JSON.stringify(list));out=fn(list,data);af=JSON.parse(JSON.stringify(list));t.set(OC_REF(),{list,ign:data.ign||{},auto:data.auto!==false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})});try{window.ADM&&ADM.diffOc(bf,af)}catch(e){}return out}
 function ocNext(list,kind){const y=new Date().getFullYear();const n=list.filter(o=>kind==='os'?(o.os&&o.os.num&&o.os.num.indexOf('OS-'+y)===0):(o.numero||'').indexOf('OC-'+y)===0).length+1;return (kind==='os'?'OS-':'OC-')+y+'-'+String(n).padStart(3,'0')}
 async function ocCreate(items){if(ocBusy||!items.length)return;ocBusy=true;try{const n=await ocMutate(list=>{let k=0;items.forEach(it=>{if(list.some(o=>o.cam===it.c.id&&!o.fim))return;list.push({id:'o'+it.c.id+'-'+it.ini,numero:ocNext(list,'oc'),cam:it.c.id,ini:it.ini,det:Date.now(),fim:null,nivel:'N3',status:'Aberta',obs:'',por:(auth.currentUser&&auth.currentUser.email)||''});k++});return k});if(n)toast(n+(n>1?' ocorrências geradas.':' ocorrência gerada.'))}catch(e){toast('Não foi possível gerar a ocorrência: '+e.message)}ocBusy=false}
 async function ocTick(){if(!IS_ED||!db||!OCL||!statLoaded)return;
@@ -881,7 +882,7 @@ async function ocPhPdf(o){const l=await ocPhLoad(o);const out=[];for(const d of 
 
 /* ---------- solicitações de serviço (instalar câmera/poste, poda, etc.) ---------- */
 const SOL_TIPOS=['Instalação de câmera em poste existente','Instalação de poste e câmera','Poda de árvore','Manutenção / reparo de equipamento','Mudança de local de câmera','Outro serviço'];
-async function solMutate(fn){if(!db||!IS_ED)return null;let out=null;await db.runTransaction(async t=>{const d=await t.get(OC_REF());const data=d.exists?d.data():{};const sol=(data.sol||[]).slice();out=fn(sol);t.set(OC_REF(),{sol,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})});return out}
+async function solMutate(fn){if(!db||!IS_ED)return null;let out=null,bf=null,af=null;await db.runTransaction(async t=>{const d=await t.get(OC_REF());const data=d.exists?d.data():{};const sol=(data.sol||[]).slice();bf=JSON.parse(JSON.stringify(sol));out=fn(sol);af=JSON.parse(JSON.stringify(sol));t.set(OC_REF(),{sol,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})});try{window.ADM&&ADM.diffSol(bf,af)}catch(e){}return out}
 function solNext(sol){const y=new Date().getFullYear();return 'SOL-'+y+'-'+String(sol.filter(x=>(x.numero||'').indexOf('SOL-'+y)===0).length+1).padStart(3,'0')}
 function solForm(){const w=document.createElement('div');w.className='card oc oc-pad';
   const lista=cams.slice().sort((a,b)=>pad(a.id).localeCompare(pad(b.id),'pt-BR',{numeric:true})),mapa={};lista.forEach(c=>{mapa[(pad(c.id)+' · '+cn(c)).toLowerCase()]=c});
@@ -925,7 +926,7 @@ function solCard(x){const el=document.createElement('div');const ed=IS_ED,c=x.ca
 async function solPDF(x,fm){fm=fm||'pdf';if(typeof gerarDocOcorrencia==='undefined'||(fm==='docx'&&typeof gerarDocOcorrenciaDOCX==='undefined')){alert('Atualize a página (Ctrl+Shift+R) para carregar o gerador.');return}
   const c=x.cam!=null?byId(x.cam):null;
   const dados={numero:x.numero,tipoServ:x.tipo,prio:x.prio||'Normal',prazo:x.prazo,cod:c?pad(c.id):'',nome:c?cn(c):'',bairro:c?ocBairro(c):(x.lat!=null?ocBairro({lat:x.lat,lon:x.lon}):''),lat:x.lat,lon:x.lon,local:x.local,obs:x.desc,ini:x.criado,status:x.status};
-  try{dados.fotos=await ocPhPdf(x);const u8=await (fm==='docx'?gerarDocOcorrenciaDOCX:gerarDocOcorrencia)('sol',dados,{ident:{processo:'6866/2025',contrato:'nº 060/2026',unidade:'Central Operacional SEMMU',contratada:'REAL SEG TECNOLOGIA E SOLUÇÕES LTDA.'}});dlFile(u8,x.numero,fm)}catch(e){toast('Não foi possível gerar o arquivo: '+e.message)}}
+  try{dados.fotos=await ocPhPdf(x);const u8=await (fm==='docx'?gerarDocOcorrenciaDOCX:gerarDocOcorrencia)('sol',dados,{ident:{processo:'6866/2025',contrato:'nº 060/2026',unidade:'Central Operacional SEMMU',contratada:'REAL SEG TECNOLOGIA E SOLUÇÕES LTDA.'}});try{ADM.log('doc','gerar','Gerou a solicitação '+x.numero+' em '+(fm==='docx'?'Word':'PDF'),{numero:x.numero,formato:fm})}catch(e){}dlFile(u8,x.numero,fm)}catch(e){toast('Não foi possível gerar o arquivo: '+e.message)}}
 function ocRes(o,el){if(el.querySelector('.oc-resf'))return;const w=document.createElement('div');w.className='oc-resf';w.style.cssText='display:grid;gap:8px';
   const d=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
   w.innerHTML='<label class="oc-m">Resolvida em <input type="datetime-local" data-k="d" value="'+d+'"></label><textarea data-k="t" placeholder="O que foi feito (ex.: religada a energia, trocado o cabo…)"></textarea><div class="oc-row"><button class="btn pri">Confirmar e gerar</button><button class="btn" data-x>Cancelar</button></div>';
@@ -937,6 +938,7 @@ async function ocPDF(kind,o,fmt0){const fm=fmt0||'pdf';if(typeof gerarDocOcorren
   const c=byId(o.cam),lv=OC_LV[o.nivel]||OC_LV.N3;
   const dados={numero:o.numero,cod:c?pad(c.id):String(o.cam),nome:c?cn(c):'',tipoTxt:c&&TYPES[c.t]?TYPES[c.t][0]:'',bairro:c?ocBairro(c):'',lat:c?c.lat:null,lon:c?c.lon:null,ini:o.ini,det:o.det,fim:o.fim,status:ocStatusTxt(o),obs:o.obs,os:o.os,resolvidoEm:o.resolvidoEm,solucao:o.solucao,nivel:lv};
   try{dados.fotos=await ocPhPdf(o);const u8=await (fm==='docx'?gerarDocOcorrenciaDOCX:gerarDocOcorrencia)(kind,dados,{ident:{processo:'6866/2025',contrato:'nº 060/2026',unidade:'Central Operacional SEMMU',contratada:'REAL SEG TECNOLOGIA E SOLUÇÕES LTDA.'}});
+    try{ADM.log('doc','gerar','Gerou '+(kind==='os'?'a Ordem de Serviço '+(o.os&&o.os.num):'a ocorrência '+o.numero)+' em '+(fm==='docx'?'Word':'PDF'),{numero:o.numero,tipo:kind,formato:fm})}catch(e){}
     dlFile(u8,(kind==='os'?(o.os&&o.os.num):o.numero),fm)}catch(e){toast('Não foi possível gerar o arquivo: '+e.message)}}
 
 /* Ligar / desligar todas as câmeras de uma vez (editor) */
@@ -948,6 +950,7 @@ async function ocPDF(kind,o,fmt0){const fm=fmt0||'pdf';if(typeof gerarDocOcorren
     cams.forEach(c=>{c.on=on;STAT[c.id]=on});refresh();
     if(db){try{const ts=firebase.firestore.FieldValue.serverTimestamp(),by=(auth.currentUser&&auth.currentUser.email)||'';
       for(let i=0;i<cams.length;i+=400){const bt=db.batch();cams.slice(i,i+400).forEach(c=>bt.set(db.collection('cameras').doc(String(c.id)),{on,at:ts,by},{merge:true}));await track(bt.commit())}
+      try{window.ADM&&ADM.log('status','todas',(on?'Ligou':'Desligou')+' TODAS as '+cams.length+' câmeras (status online/offline)',{total:cams.length,novo:on?'online':'offline'})}catch(e){}
       toast('Todas as '+cams.length+' câmeras foram '+(on?'ligadas.':'desligadas.'))}catch(e){toast('Não foi possível salvar: '+e.message)}}
   }}
   bind('allon',true,'ligar todas');bind('alloff',false,'desligar todas')})();
@@ -1152,6 +1155,7 @@ $('edf').addEventListener('submit',e=>{
   else{c={id,name:nm||('Sem nome '+pad(id)),t,lat,lon,on};cams.push(c)}
   c.nota=$('ed-nota').value.trim().slice(0,300);cams.sort((x,y)=>x.id-y.id);STAT[id]=on;
   const ops=[saveList()],ts=db?firebase.firestore.FieldValue.serverTimestamp():0;
+  if(edPhoto!==undefined){try{window.ADM&&ADM.log('cameras','foto',(edPhoto?'Trocou/adicionou':'Removeu')+' a foto do ponto '+pad(id)+' · '+(nm||''),{ponto:pad(id),acao:edPhoto?'foto definida':'foto removida'})}catch(e){}}
   if(db){if(edPhoto!==undefined){PH[id]=edPhoto;ops.push(edPhoto?fotoRef(id).set({d:edPhoto,at:ts}):fotoRef(id).delete())}
    else if(oldId&&oldId!==id){ops.push(getPhoto(oldId).then(d=>{PH[id]=d;delete PH[oldId];return d?Promise.all([fotoRef(id).set({d,at:ts}),fotoRef(oldId).delete()]):0}))}}
   if(db){const col=db.collection('cameras');
@@ -1525,5 +1529,6 @@ document.addEventListener('click',async e=>{if(!e.target||e.target.id!=='csvmon'
   try{const u=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='cameras.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('cameras.csv gerado com '+rows.length+' câmeras.')}catch(x){toast('Erro ao gerar: '+x.message)}});
 
 </script>
+<script src="admin.js"></script>
 
 </body></html>
