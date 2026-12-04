@@ -19,14 +19,14 @@ service cloud.firestore {
     }
     match /logs/{id} {
       allow read: if request.auth != null
-        && request.auth.token.email.lower() == 'secmobilidadeurbana@gmail.com';
+        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];
       allow create: if request.auth != null
         && request.resource.data.u == request.auth.token.email.lower();
       allow update, delete: if false;
     }
     match /presence/{id} {
       allow read: if request.auth != null
-        && request.auth.token.email.lower() == 'secmobilidadeurbana@gmail.com';
+        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];
       allow create, update: if request.auth != null
         && request.resource.data.u == request.auth.token.email.lower();
       allow delete: if request.auth != null;

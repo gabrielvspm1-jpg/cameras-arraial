@@ -3,11 +3,11 @@
    O app funciona normalmente mesmo que este arquivo falhe: tudo aqui é protegido por try/catch. */
 (function(){
 'use strict';
-var ADMINS=['secmobilidadeurbana@gmail.com'];
+var ADMINS=['secmobilidadeurbana@gmail.com','secsegurancapublica@arraial.gov'];
 var TZ='America/Sao_Paulo';
 var RULES_URL='https://console.firebase.google.com/project/cameras-arraial/firestore/databases/-default-/rules';
-var RULE_SNIPPET="    match /logs/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() == 'secmobilidadeurbana@gmail.com';\n      allow create: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow update, delete: if false;\n    }";
-var PRES_SNIPPET="    match /presence/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() == 'secmobilidadeurbana@gmail.com';\n      allow create, update: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow delete: if request.auth != null;\n    }";
+var RULE_SNIPPET="    match /logs/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];\n      allow create: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow update, delete: if false;\n    }";
+var PRES_SNIPPET="    match /presence/{id} {\n      allow read: if request.auth != null\n        && request.auth.token.email.lower() in ['secmobilidadeurbana@gmail.com', 'secsegurancapublica@arraial.gov'];\n      allow create, update: if request.auth != null\n        && request.resource.data.u == request.auth.token.email.lower();\n      allow delete: if request.auth != null;\n    }";
 var CATS={
   sessao:{n:'Sessão',c:'#22D3EE',i:'⏻'},
   nav:{n:'Navegação',c:'#A78BFA',i:'◈'},
