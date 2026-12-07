@@ -500,7 +500,8 @@ function loadList(arr){
   if(map&&!mapReady&&cams.length&&!$('v-mapa').hidden){mapReady=true;fit(cams,true)}
   refresh();
 }
-let NPLAN=null;
+let NPLAN=null,SIGF=false,NID=0,SGMAX=0,CAMSRV=false;
+const nextCamId=()=>Math.max(NID,cams.reduce((m,x)=>Math.max(m,x.id),0))+1;
 const pad=n=>{n=+n;if(NPLAN&&NPLAN.has(n))return NPLAN.get(n);const c=cams.find(x=>x.id===n);return c&&c.cod?c.cod:String(n).padStart(3,'0')};
 const cn=c=>c.name.indexOf('Sem nome')===0?'Câmera '+pad(c.id):c.name;
 const byId=id=>cams.find(c=>c.id===+id);
@@ -672,7 +673,7 @@ function fmOpen(){$('fmbg').hidden=false;fmRender().then(()=>fmRescan()).catch((
   $('fmcam').onchange=async e=>{const fs=[...e.target.files];e.target.value='';ingest(fs,true)};
   $('fml').addEventListener('change',async e=>{const row=e.target.closest('.fmi');if(!row||e.target.tagName!=='INPUT')return;const id=row.dataset.id,rec=(await FM.all()).find(r=>r.id===id);if(!rec)return;const t0=e.target.value.trim().toUpperCase().replace(/[\s\-_.]/g,''),nn=t0.replace(/\D/g,'');let hit=null;if(t0){hit=cams.find(c=>pad(c.id).toUpperCase().replace(/[\s\-_.]/g,'')===t0);if(!hit&&/^\d+$/.test(t0)){hit=cams.find(c=>/-\d+$/.test(pad(c.id))&&parseInt(pad(c.id).split('-').pop(),10)===+t0)}}const v=hit?hit.id:0;rec.cam=v>0?v:null;rec.gps=false;rec.auto=false;await FM.put(rec);fmRender()});
   $('fml').addEventListener('click',async e=>{const nc=e.target.closest('.fmnc');if(nc){const id0=nc.closest('.fmi').dataset.id,rec=(await FM.all()).find(r=>r.id===id0);if(!rec||!rec.pos)return;
-      const id=cams.reduce((m,x)=>Math.max(m,x.id),0)+1,c={id,name:'Sem nome '+pad(id),t:3,lat:rec.pos.lat,lon:rec.pos.lon,on:true};cams.push(c);cams.sort((x,y)=>x.id-y.id);STAT[id]=true;PH[id]=rec.d;
+      const id=nextCamId(),c={id,name:'Sem nome '+pad(id),t:3,lat:rec.pos.lat,lon:rec.pos.lon,on:true};cams.push(c);cams.sort((x,y)=>x.id-y.id);STAT[id]=true;PH[id]=rec.d;
       const ops=[saveList()];if(db){const ts=firebase.firestore.FieldValue.serverTimestamp();ops.push(fotoRef(id).set({d:rec.d,at:ts}));ops.push(db.collection('cameras').doc(String(id)).set({on:true,at:ts,by:(auth.currentUser&&auth.currentUser.email)||''},{merge:true}))}
       track(Promise.all(ops)).catch(x=>toast('Não foi possível salvar: '+x.message));rec.cam=id;rec.gps=false;rec.auto=false;await FM.put(rec);rebuildMarkers();refresh();fmRender();toast('Câmera '+pad(id)+' cadastrada neste local, com esta foto. Depois dê um nome em Editar.');return}
     const bt=e.target.closest('.fmb');if(bt){const id=bt.closest('.fmi').dataset.id,rec=(await FM.all()).find(r=>r.id===id);if(rec){rec.cam=+bt.dataset.cam;rec.gps=false;rec.auto=false;await FM.put(rec);fmRender()}return}const x=e.target.closest('.fmx');if(!x)return;await FM.del(x.closest('.fmi').dataset.id);fmRender()});
@@ -1028,7 +1029,7 @@ function refresh(){try{autoNum()}catch(e){}kpis();if(typeof fotosMig==='function
     if(u)ZO.start();else ZO.stop();
     if(unsub3){unsub3();unsub3=null}
     if(u)unsub3=db.collection('config').doc('monitor').onSnapshot(d=>{const t=d.exists&&d.data().t;MONT=t&&t.toDate?t.toDate().getTime():null;monUI()},()=>{});
-    if(u)unsub2=db.collection('config').doc('cameras').onSnapshot({includeMetadataChanges:true},d=>{pCfg=d.metadata.hasPendingWrites;netUI();if(d.metadata.fromCache&&!d.exists)return;loadList(d.exists&&Array.isArray(d.data().list)?d.data().list:[]);if(!cams.length)$('imp').open=true},e=>{$('fbwarn').hidden=false;$('fbwarn').textContent='Erro ao ler a lista de câmeras: '+e.message});
+    if(u)unsub2=db.collection('config').doc('cameras').onSnapshot({includeMetadataChanges:true},d=>{pCfg=d.metadata.hasPendingWrites;netUI();if(d.metadata.fromCache&&!d.exists)return;{const dd=d.exists?d.data():{};SIGF=dd.sigF===true;NID=+dd.nid||0;SGMAX=+dd.nsg||0;CAMSRV=!d.metadata.fromCache}loadList(d.exists&&Array.isArray(d.data().list)?d.data().list:[]);if(!cams.length)$('imp').open=true},e=>{$('fbwarn').hidden=false;$('fbwarn').textContent='Erro ao ler a lista de câmeras: '+e.message});
     if(u)unsub=db.collection('cameras').onSnapshot({includeMetadataChanges:true},s=>{pCam=s.metadata.hasPendingWrites;netUI();let wentOff=false,wentOn=false;s.forEach(d=>{STAT[+d.id]=d.data().on!==false;{const t=d.data().at;ATS[+d.id]=t&&t.toDate?t.toDate():null}const c=byId(d.id);if(c){if(statLoaded&&c.on&&!STAT[+d.id])wentOff=true;if(statLoaded&&!c.on&&STAT[+d.id])wentOn=true;c.on=STAT[+d.id]}});statLoaded=true;if(wentOff)beep();else if(wentOn)beepOn();refresh()},e=>{$('fbwarn').hidden=false;$('fbwarn').textContent='Erro ao ler o status: '+e.message});
   });
   $('lt').onclick=()=>{const p=$('lp'),h=p.type==='password';p.type=h?'text':'password';$('lt').textContent=h?'ocultar':'mostrar'};
@@ -1039,7 +1040,7 @@ function refresh(){try{autoNum()}catch(e){}kpis();if(typeof fotosMig==='function
   $('out').onclick=()=>auth.signOut();
   $('impf').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
     r.onload=()=>{try{const a=JSON.parse(r.result);if(!Array.isArray(a)||!a.length||a.some(x=>typeof x.a!=='number'||typeof x.o!=='number'))throw new Error('formato inválido');
-      db.collection('config').doc('cameras').set({list:a,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{$('impmsg').textContent='Lista importada: '+a.length+' câmeras.'}).catch(x=>{$('impmsg').textContent='Erro ao salvar: '+x.message})}
+      a.forEach(x=>{const c0=byId(x.i);if(c0&&c0.cod&&!x.k)x.k=c0.cod;if(c0&&c0.nota&&!x.x)x.x=c0.nota});db.collection('config').doc('cameras').set({list:a,sigF:SIGF,nid:Math.max(NID,...a.map(x=>+x.i||0)),nsg:SGMAX,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{$('impmsg').textContent='Lista importada: '+a.length+' câmeras.'}).catch(x=>{$('impmsg').textContent='Erro ao salvar: '+x.message})}
       catch(x){$('impmsg').textContent='Arquivo inválido: '+x.message}};r.readAsText(f);e.target.value=''});
   $('login').hidden=true;
 })();
@@ -1091,13 +1092,14 @@ let edCam=null;
 function saveList(){
   if(!db)return Promise.reject(new Error('sem conexão com o banco'));
   const list=cams.map(c=>{const r={i:c.id,a:c.lat,o:c.lon,t:c.t,n:c.name};if(c.cod)r.k=c.cod;if(c.nota)r.x=c.nota;return r});
-  return db.collection('config').doc('cameras').set({list,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  NID=Math.max(NID,cams.reduce((m,x)=>Math.max(m,x.id),0));cams.forEach(c=>{const m=c.cod&&/-(\d+)$/.exec(c.cod);if(m)SGMAX=Math.max(SGMAX,+m[1])});
+  return db.collection('config').doc('cameras').set({list,sigF:SIGF,nid:NID,nsg:SGMAX,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
 }
 function openEd(c,pos){if(!IS_ED){toast('Seu acesso é somente para visualização.');return}
   edCam=c;edPhoto=undefined;showPh(null);$('ed-err').textContent='';if(c)getPhoto(c.id).then(d=>{if(edCam===c&&edPhoto===undefined)showPh(d)});
   const sl=$('ed-t');if(!sl.options.length)TYPES.forEach((t,i)=>sl.add(new Option(t[0],i)));
   if(c){$('edt').textContent='Editar câmera';$('ed-n').value=c.id;$('ed-cod').textContent='Código: '+pad(c.id);sl.value=c.t;$('ed-name').value=c.name.indexOf('Sem nome')===0?'':c.name;$('ed-xy').value=c.lat.toFixed(6)+', '+c.lon.toFixed(6);$('ed-on').value=c.on?'1':'0';$('ed-del').hidden=false}
-  else{const mx=cams.reduce((m,x)=>Math.max(m,x.id),0)+1;$('edt').textContent='Nova câmera';$('ed-n').value=mx;$('ed-cod').textContent='Código: automático, pelo bairro';sl.value=3;$('ed-name').value='';
+  else{const mx=nextCamId();$('edt').textContent='Nova câmera';$('ed-n').value=mx;$('ed-cod').textContent='Código: automático, pelo bairro';sl.value=3;$('ed-name').value='';
     const p=pos||{lat:-22.9667,lng:-42.0278};$('ed-xy').value=p.lat.toFixed(6)+', '+p.lng.toFixed(6);$('ed-on').value='1';$('ed-del').hidden=true;
     if(!pos){const def=$('ed-xy').value;livePos().then(g=>{if(g&&!$('edbg').hidden&&$('ed-xy').value===def&&!edCam){$('ed-xy').value=g.lat.toFixed(6)+', '+g.lon.toFixed(6);const er=$('ed-err');er.textContent='Localização preenchida com o GPS do celular.';setTimeout(()=>{if(er.textContent.indexOf('GPS do celular')>0)er.textContent=''},4000)}})}}
   $('ed-nota').value=(c&&c.nota)||'';$('edbg').hidden=false;setTimeout(()=>$('ed-name').focus(),50);
@@ -1480,13 +1482,13 @@ let NSIG='';
 const NSG={'PONTAL DO ATALAIA':'PA','PRAIA DOS ANJOS':'PDA','PRAIA GRANDE':'PG'};
 function autoNum(){
   if(!cams.length)return;
-  const sig=cams.map(c=>c.id+':'+c.lat+','+c.lon).join('|');if(sig===NSIG)return;
+  const sig=cams.map(c=>c.id+':'+c.lat+','+c.lon+':'+(c.cod||'')).join('|')+'#'+SIGF+SGMAX;if(sig===NSIG)return;
   if(!ZD){loadZon().then(d=>{if(d)autoNum()});return}
   NSIG=sig;
   const norm2=n=>n.replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim(),STOP=new Set(['DA','DE','DO','DAS','DOS','E']);
   const hav=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r*Math.cos((a+c)/2*r);return R*Math.sqrt(x*x+y*y)};
-  const a=cams.find(c=>c.id===1)||cams[0],g={},FR=[];
-  cams.forEach(c=>{const f=ZD.bairros.find(f=>inFeat(f,c.lat,c.lon));if(!f){FR.push(c);return}const n=norm2(f.n);(g[n]=g[n]||[]).push(c)});
+  const a=cams.find(c=>c.id===1)||cams[0],g={},FR=[],gb=new Map();
+  cams.forEach(c=>{const f=ZD.bairros.find(f=>inFeat(f,c.lat,c.lon));if(!f){FR.push(c);return}const n=norm2(f.n);(g[n]=g[n]||[]).push(c);gb.set(c.id,n)});
   const L2={};Object.keys(g).forEach(n=>{L2[n]=g[n].map(c=>({c,m:hav(a.lat,a.lon,c.lat,c.lon)})).sort((x,y)=>x.m-y.m||x.c.id-y.c.id)});
   const names=Object.keys(g).sort((x,y)=>L2[x][0].m-L2[y][0].m||x.localeCompare(y,'pt-BR'));
   const S={},used=new Set(Object.values(NSG));names.forEach(n=>{if(NSG[n])S[n]=NSG[n]});
@@ -1497,7 +1499,28 @@ function autoNum(){
   const tot=cams.length,w=Math.max(2,String(tot).length),P=new Map();let k=0;
   names.forEach(n=>L2[n].forEach(e=>{k++;P.set(e.c.id,S[n]+'-'+String(k).padStart(w,'0'))}));
   FR.map(c=>({c,m:hav(a.lat,a.lon,c.lat,c.lon)})).sort((x,y)=>x.m-y.m||x.c.id-y.c.id).forEach(e=>{k++;P.set(e.c.id,'S/N-'+String(k).padStart(w,'0'))});
-  NPLAN=P;try{rebuildMarkers()}catch(e){}
+  let FIN=P;
+  if(SIGF){const Pf=new Map();let mx=SGMAX;
+    cams.forEach(c=>{if(c.cod){Pf.set(c.id,c.cod);const m=/-(\d+)$/.exec(c.cod);if(m)mx=Math.max(mx,+m[1])}});
+    cams.filter(c=>!c.cod).sort((x,y)=>x.id-y.id).forEach(c=>{const n=gb.get(c.id);let pre='S/N';
+      if(n){const cnt={};cams.forEach(x=>{if(x.cod&&gb.get(x.id)===n){const p=x.cod.replace(/-\d+$/,'');cnt[p]=(cnt[p]||0)+1}});const top=Object.keys(cnt).sort((u,v)=>cnt[v]-cnt[u])[0];pre=top||S[n]}
+      mx++;Pf.set(c.id,pre+'-'+String(mx).padStart(w,'0'))});
+    FIN=Pf}
+  NPLAN=FIN;try{rebuildMarkers()}catch(e){}
+  setTimeout(sigFreeze,900)
+}
+/* siglas fixas: grava a sigla de cada câmera para não mudar mais quando entram/saem câmeras */
+let FRZ=false;
+async function sigFreeze(){
+  if(FRZ||!IS_ED||!db||!CAMSRV||!NPLAN||!navigator.onLine)return;
+  if(SIGF&&!cams.some(c=>!c.cod))return;
+  if(cams.some(c=>!NPLAN.has(c.id)))return;
+  FRZ=true;const first=!SIGF;
+  try{let n=0;cams.forEach(c=>{if(first||!c.cod){const s=NPLAN.get(c.id);if(s&&c.cod!==s){c.cod=s;n++}}});SIGF=true;
+    try{ADM.pause=true}catch(e){}let p;try{p=saveList()}finally{try{ADM.pause=false}catch(e){}}await p;
+    try{ADM.log('cameras','siglas',first?'Fixou as siglas das '+cams.length+' câmeras (não mudam mais quando entram ou saem câmeras)':'Gravou a sigla de '+n+(n>1?' câmeras novas':' câmera nova'),{total:cams.length,novas:n})}catch(e){}
+    toast(first?'Siglas fixadas: não mudam mais quando câmeras entram ou saem.':'Sigla da câmera nova gravada.')}
+  catch(e){SIGF=false}finally{FRZ=false}
 }
 
 /* ---------- bairros coloridos no mapa (liga/desliga, nome ao passar o mouse) ---------- */

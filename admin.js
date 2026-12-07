@@ -53,6 +53,7 @@ function send(e){
     return db.collection('logs').add(e).then(function(){ST.sent++;ST.denied=false}).catch(function(err){if(err&&err.code==='permission-denied'){ST.denied=true;if(P.open)render()}})}
   catch(x){return Promise.resolve()}}
 function log(c,a,m,d){
+  if(A&&A.pause)return Promise.resolve();
   try{var key=c+'|'+a+'|'+m,now=Date.now();if(last.k===key&&now-last.t<700)return Promise.resolve();last={k:key,t:now};
     var e={ts:now,c:c,a:a,m:String(m).slice(0,400),d:clean(d||{}),v:VER,dev:dev(),s:SID,p:view()};
     if(!ready()){Q.push(e);if(Q.length>40)Q.shift();return Promise.resolve()}
