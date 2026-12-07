@@ -47,8 +47,9 @@ PASSO 2 - Criar a lista de cameras (cameras.csv)
       nome ....... o nome da camera. So para voce. O programa ignora.
 
   CAMINHO 1 - Lista real, ja pronta (o mais facil, use no computador do servidor)
-  a) No app (logado como editor), aba Painel > "Administracao · lista de cameras" >
-     botao "Baixar cameras.csv para o robo (com siglas)".
+  a) No app (logado como editor), aba Mapa > botao "CSV" (na coluna de botoes do mapa).
+     O app mostra uma revisao das cameras e, depois, baixa o cameras.csv. Para nao perder os IPs,
+     use no painel do robo o botao "Atualizar lista com o CSV novo do app (mantem os IPs)".
   b) Coloque o arquivo baixado dentro da pasta monitor, com o nome exato:  cameras.csv
      (se ja existir um cameras.csv, substitua).
   c) Abra com o Bloco de Notas (botao direito > Abrir com > Bloco de Notas) e preencha o IP de

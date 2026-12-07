@@ -308,7 +308,7 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
 @media(prefers-reduced-motion:reduce){.brz,.brz *,.brz-d::after{animation:none!important}}
 .mon{margin-top:10px;font-size:12px;letter-spacing:.04em;display:flex;align-items:center;gap:7px;color:#8aa0c0}.mon i{width:8px;height:8px;border-radius:50%;background:#34D399;box-shadow:0 0 8px #34D399;animation:bping 2s ease-out infinite}.mon.old{color:#F5B84B}.mon.old i{background:#F5B84B;box-shadow:none;animation:none}
 .norel .oc-doc,.norel .oc-ph,.norel #rdtw,.norel .fmtsel,.norel #csv,.norel [data-a=doc],.norel [data-a=g]{display:none!important}
-.viewer #allbar,.viewer #zp,.viewer .zedit,.viewer #fotosmes,.viewer #csv,.viewer #fmcard,.viewer #fmbg,.viewer #imp,.viewer #ed,.viewer [data-edit],.viewer #clrbar{display:none!important}.viewer .sw2,.viewer .sw{pointer-events:none}
+.viewer #csvrev,.viewer #allbar,.viewer #zp,.viewer .zedit,.viewer #fotosmes,.viewer #csv,.viewer #fmcard,.viewer #fmbg,.viewer #imp,.viewer #ed,.viewer [data-edit],.viewer #clrbar{display:none!important}.viewer .sw2,.viewer .sw{pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.lensx .ring,.lensx .eye,.lensx .blink{animation:none}}
 </style>
 
@@ -384,7 +384,7 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
     <div id="grid"></div>
     <div class="lf" id="lcount"></div>
   </div>
-  <details class="card" id="imp"><summary>Administração · lista de câmeras</summary><p class="tag" style="margin:4px 0 10px" id="impmsg">Para cadastrar ou atualizar a lista, escolha o arquivo <code>cameras.json</code>. A lista fica guardada no Firebase e só aparece para quem estiver logado.</p><input type="file" id="impf" accept=".json,application/json"><div class="zedit" style="margin-top:12px"><button class="btn" id="expjson" type="button">Baixar cameras.json (cópia da lista atual)</button> <button class="btn" id="csvmon" type="button">Baixar cameras.csv (com siglas)</button><p class="tag" style="margin:6px 0 0">Só baixa uma cópia. Não altera nenhuma câmera.</p></div></details>
+  <details class="card" id="imp"><summary>Administração · lista de câmeras</summary><p class="tag" style="margin:4px 0 10px" id="impmsg">Para cadastrar ou atualizar a lista, escolha o arquivo <code>cameras.json</code>. A lista fica guardada no Firebase e só aparece para quem estiver logado.</p><input type="file" id="impf" accept=".json,application/json"><div class="zedit" style="margin-top:12px"><button class="btn" id="expjson" type="button">Baixar cameras.json (cópia da lista atual)</button><p class="tag" style="margin:6px 0 0">Só baixa uma cópia. Não altera nenhuma câmera.</p></div></details>
   <p class="note">Status marcado manualmente e sincronizado entre todos os aparelhos. Fotos e fichas em PDF entram na próxima etapa.</p>
 </section>
 
@@ -393,7 +393,7 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
     <div id="map" aria-label="Mapa com a posição das câmeras"></div>
     <div class="ov search"><input type="search" id="ms" placeholder="Buscar câmera no mapa…" aria-label="Buscar no mapa"><div class="res" id="res" hidden></div></div>
     <div class="ov chips" id="tchips"></div>
-    <div class="ov zoom"><button id="zi" aria-label="Aproximar">+</button><button id="zo" aria-label="Afastar">−</button><button id="zf" aria-label="Enquadrar todas" style="font-size:15px">⤢</button><button id="zl" aria-label="Trocar camada do mapa" style="font-size:11px;font-weight:600">Mapa</button><button id="zb" aria-label="Mostrar ou ocultar bairros" aria-pressed="false" style="font-size:10px;font-weight:600">Bairros</button><button id="zp" aria-label="Clicar no mapa para pegar coordenadas" aria-pressed="false" style="font-size:10px;font-weight:600">📍 Pegar</button></div>
+    <div class="ov zoom"><button id="zi" aria-label="Aproximar">+</button><button id="zo" aria-label="Afastar">−</button><button id="zf" aria-label="Enquadrar todas" style="font-size:15px">⤢</button><button id="zl" aria-label="Trocar camada do mapa" style="font-size:11px;font-weight:600">Mapa</button><button id="zb" aria-label="Mostrar ou ocultar bairros" aria-pressed="false" style="font-size:10px;font-weight:600">Bairros</button><button id="zp" aria-label="Clicar no mapa para pegar coordenadas" aria-pressed="false" style="font-size:10px;font-weight:600">📍 Pegar</button><button id="csvrev" aria-label="Revisar as câmeras e baixar o cameras.csv do robô" title="Revisar as câmeras e baixar o cameras.csv do robô" style="font-size:10px;font-weight:600">⬇ CSV</button></div>
     <div class="ov sheet" id="sheet" hidden></div>
   </div>
 </section>
@@ -1522,15 +1522,57 @@ document.addEventListener('click',e=>{if(!e.target||e.target.id!=='expjson')retu
   const a=cams.slice().sort((x,y)=>x.id-y.id).map(c=>({i:c.id,a:c.lat,o:c.lon,t:c.t,n:c.name}));
   try{const u=URL.createObjectURL(new Blob([JSON.stringify(a)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='cameras.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('cameras.json baixado com '+a.length+' câmeras.')}catch(x){toast('Erro ao baixar: '+x.message)}});
 
-/* ---------- cameras.csv para o robô do monitor ---------- */
-document.addEventListener('click',async e=>{if(!e.target||e.target.id!=='csvmon')return;
-  try{if(!ZD)await loadZon();NSIG='';autoNum()}catch(x){}
-  if(!NPLAN||cams.some(c=>!NPLAN.has(c.id))){toast('Aguarde o mapa carregar por completo (as siglas ainda não foram calculadas) e clique de novo.');return}
-  const kOf=c=>{const m=/-(\d+)$/.exec(pad(c.id));return m?+m[1]:1e6+c.id};
-  const q=t=>'"'+String(t).replace(/"/g,'""')+'"';
-  const rows=cams.slice().sort((a,b)=>kOf(a)-kOf(b));
-  const t='﻿numero;ip;codigo;nome\r\n'+rows.map(c=>[c.id,'',pad(c.id),q(c.name.indexOf('Sem nome')===0?'':c.name)].join(';')).join('\r\n')+'\r\n';
-  try{const u=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='cameras.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('cameras.csv gerado com '+rows.length+' câmeras.')}catch(x){toast('Erro ao gerar: '+x.message)}});
+/* ---------- cameras.csv para o robô: revisão das câmeras + download (aba Mapa) ---------- */
+(function(){
+  const st=document.createElement('style');st.textContent=`
+  #csvrv{position:fixed;inset:0;z-index:2600;background:rgba(3,7,15,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+  #csvrv[hidden]{display:none}
+  .crv{width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;border:1px solid rgba(34,211,238,.4);border-radius:20px;background:linear-gradient(160deg,#0F1A2E,#080D1A);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(34,211,238,.1);overflow:hidden}
+  .crv-h{padding:16px 18px 12px;border-bottom:1px solid rgba(143,160,184,.18)}.crv-h h3{margin:0;font-size:17px;letter-spacing:.02em}.crv-h p{margin:6px 0 0;font-size:13px;color:#8FA0B8}
+  .crv-s{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.crv-s span{font-size:12px;font-weight:600;padding:5px 11px;border-radius:99px;border:1px solid}
+  .crv-s .e{color:#FB7185;border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.1)}.crv-s .w{color:#F5B84B;border-color:rgba(245,184,75,.5);background:rgba(245,184,75,.1)}.crv-s .i{color:#8FA0B8;border-color:rgba(143,160,184,.4)}.crv-s .o{color:#34D399;border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}
+  .crv-b{overflow:auto;padding:10px 14px;display:grid;gap:8px;-webkit-overflow-scrolling:touch}
+  .crv-g{border:1px solid rgba(143,160,184,.18);border-left:3px solid var(--c);border-radius:12px;background:rgba(9,15,29,.7)}
+  .crv-g summary{cursor:pointer;list-style:none;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:13.5px;font-weight:600}.crv-g summary::-webkit-details-marker{display:none}
+  .crv-g summary em{font-style:normal;margin-left:auto;font-size:12px;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+  .crv-g .d{padding:0 12px 8px;font-size:12px;color:#8FA0B8}
+  .crv-it{display:flex;gap:8px;align-items:center;padding:7px 12px;border-top:1px solid rgba(143,160,184,.12);font-size:13px}.crv-it span{flex:1;min-width:0;overflow-wrap:anywhere}.crv-it small{display:block;color:#8FA0B8;font-size:11.5px}
+  .crv-it button{border:1px solid rgba(34,211,238,.4);background:transparent;color:#22D3EE;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+  .crv-f{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(143,160,184,.18)}
+  `;document.head.appendChild(st);
+  const ok=async()=>{try{if(!ZD)await loadZon();NSIG='';autoNum()}catch(x){}return !!NPLAN&&!cams.some(c=>!NPLAN.has(c.id))};
+  const nm=c=>c.name.indexOf('Sem nome')===0?'':c.name,lbl=c=>pad(c.id)+' · '+(nm(c)||'sem nome');
+  function checks(){const out=[],bad=/�|Ã[\u0080-¿]|Â[ -¿]/;
+    const g={};cams.forEach(c=>{const k=(+c.lat).toFixed(5)+','+(+c.lon).toFixed(5);(g[k]=g[k]||[]).push(c)});
+    const dup=[];Object.values(g).forEach(a=>{if(a.length>1)a.forEach(c=>dup.push({c,t:'mesma posição de '+a.filter(x=>x!==c).map(x=>pad(x.id)).join(', ')}))});
+    const far=cams.filter(c=>!isFinite(c.lat)||!isFinite(c.lon)||Math.abs(c.lat-LAT0)>.12||Math.abs(c.lon-LON0)>.15).map(c=>({c,t:'coordenadas fora da região de Arraial do Cabo ('+c.lat+', '+c.lon+')'}));
+    const brk=cams.filter(c=>bad.test(c.name)).map(c=>({c,t:'nome com caracteres quebrados: “'+c.name+'”'}));
+    const sp=cams.filter(c=>nm(c)&&(c.name!==c.name.trim()||/\s{2,}/.test(c.name))).map(c=>({c,t:'espaços sobrando no nome: “'+c.name+'”'}));
+    const sn=cams.filter(c=>/^S\/N/.test(pad(c.id))).map(c=>({c,t:'fora dos bairros mapeados, por isso a sigla é genérica (S/N)'}));
+    const cod=cams.filter(c=>c.cod&&NPLAN&&NPLAN.get(c.id)&&c.cod!==NPLAN.get(c.id)).map(c=>({c,t:'código manual “'+c.cod+'” difere da sigla automática'}));
+    const sem=cams.filter(c=>!nm(c)).map(c=>({c,t:'sem nome cadastrado'}));
+    [['far','e','#FB7185','Coordenadas fora da região','Provavelmente digitadas erradas; o ponto cai longe de Arraial do Cabo.',far],['brk','e','#FB7185','Nome com caracteres quebrados','Texto com acento estragado (ex.: Ã£).',brk],['dup','w','#F5B84B','Duas câmeras no mesmo ponto','Pode ser câmera duplicada ou coordenada copiada de outra.',dup],['sp','w','#F5B84B','Espaços sobrando no nome','Ajuste no editor para o nome ficar limpo.',sp],['sn','w','#F5B84B','Sigla genérica S/N','Pontos fora dos polígonos de bairro. O robô usa o número, então não afeta o monitoramento.',sn],['cod','i','#8FA0B8','Código manual diferente','No CSV vai a sigla automática, igual ao app.',cod],['sem','i','#8FA0B8','Câmeras sem nome','Vão com o nome em branco no CSV (a sigla identifica).',sem]].forEach(a=>{if(a[5].length)out.push({k:a[0],sev:a[1],col:a[2],tit:a[3],dica:a[4],items:a[5]})});
+    return out}
+  function build(){const kOf=c=>{const m=/-(\d+)$/.exec(pad(c.id));return m?+m[1]:1e6+c.id},q=t=>'"'+String(t).replace(/"/g,'""')+'"',rows=cams.slice().sort((a,b)=>kOf(a)-kOf(b));
+    return {n:rows.length,t:'﻿numero;ip;codigo;nome\r\n'+rows.map(c=>[c.id,'',pad(c.id),q(nm(c))].join(';')).join('\r\n')+'\r\n'}}
+  function dl(al){try{const b=build(),u=URL.createObjectURL(new Blob([b.t],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='cameras.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('cameras.csv gerado com '+b.n+' câmeras. No painel do robô, use “Atualizar lista com o CSV novo do app”.');try{ADM.log('doc','csv','Baixou o cameras.csv do robô ('+b.n+' câmeras, '+al+' alertas)',{cameras:b.n,alertas:al})}catch(e){}}catch(x){toast('Erro ao gerar: '+x.message)}}
+  function close(){const m=$('csvrv');if(m)m.hidden=true}
+  async function open(){
+    if(!IS_ED){toast('Seu acesso é somente para visualização.');return}
+    if(!cams.length){toast('Não há câmeras cadastradas.');return}
+    let m=$('csvrv');if(!m){m=document.createElement('div');m.id='csvrv';m.hidden=true;document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)close()});addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+    m.hidden=false;m.innerHTML='<div class="crv"><div class="crv-h"><h3>Revisando as câmeras…</h3></div></div>';
+    if(!await ok()){m.innerHTML='<div class="crv"><div class="crv-h"><h3>Aguarde o mapa carregar</h3><p>As siglas ainda estão sendo calculadas. Feche e clique de novo em alguns segundos.</p></div><div class="crv-f"><button class="btn" id="crv-x">Fechar</button></div></div>';$('crv-x').onclick=close;return}
+    const ck=checks(),ne=ck.filter(x=>x.sev==='e').reduce((s,x)=>s+x.items.length,0),nw=ck.filter(x=>x.sev==='w').reduce((s,x)=>s+x.items.length,0),ni=ck.filter(x=>x.sev==='i').reduce((s,x)=>s+x.items.length,0);
+    const chips=(ne?'<span class="e">'+ne+' erro'+(ne>1?'s':'')+'</span>':'')+(nw?'<span class="w">'+nw+' aviso'+(nw>1?'s':'')+'</span>':'')+(ni?'<span class="i">'+ni+' informação'+(ni>1?'ões':'')+'</span>':'')+((!ne&&!nw)?'<span class="o">Nenhum problema encontrado</span>':'');
+    m.innerHTML='<div class="crv" role="dialog" aria-label="Revisão das câmeras"><div class="crv-h"><h3>Revisão das câmeras · '+cams.length+' no app</h3><p>Confira antes de baixar o <b>cameras.csv</b> do robô. O arquivo sai com número, sigla e nome; o IP continua sendo preenchido no painel do robô.</p><div class="crv-s">'+chips+'</div></div><div class="crv-b">'
+      +(ck.length?ck.map(x=>'<details class="crv-g" style="--c:'+x.col+'"'+(x.sev==='e'?' open':'')+'><summary>'+esc2(x.tit)+'<em>'+x.items.length+'</em></summary><div class="d">'+esc2(x.dica)+'</div>'+x.items.slice(0,50).map(it=>'<div class="crv-it"><span>'+esc2(lbl(it.c))+'<small>'+esc2(it.t)+'</small></span><button data-v="'+it.c.id+'" type="button">Ver no mapa</button><button data-e="'+it.c.id+'" type="button">Editar</button></div>').join('')+(x.items.length>50?'<div class="crv-it"><small>+ '+(x.items.length-50)+' outras</small></div>':'')+'</details>').join(''):'<div class="d" style="padding:18px;text-align:center;color:#34D399">Tudo certo com as '+cams.length+' câmeras.</div>')
+      +'</div><div class="crv-f"><button class="btn" id="crv-x" type="button">Fechar</button><button class="btn pri" id="crv-d" type="button">'+(ne?'Baixar mesmo assim':'⬇ Baixar cameras.csv')+'</button></div></div>';
+    $('crv-x').onclick=close;$('crv-d').onclick=()=>{dl(ne+nw);close()};
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const c=byId(b.dataset.v);close();if(c){go('mapa');setTimeout(()=>{try{select(c)}catch(e){}},250)}});
+    m.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const c=byId(b.dataset.e);close();if(c)openEd(c)})}
+  document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#csvrev'))open().catch(x=>toast('Erro: '+x.message))});
+})();
 
 </script>
 <script src="admin.js"></script>
