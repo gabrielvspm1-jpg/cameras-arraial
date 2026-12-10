@@ -223,6 +223,8 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
   d.h('2. Equipamento');
   lin('Câmera:',o.cod);lin('Nome / local:',o.nome);lin('Tipo:',o.tipoTxt);lin('Bairro:',o.bairro);lin('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'');
   if(o.obsCam)lin('Observação da câmera:',o.obsCam);
+  if(o.fotoCam){const f=o.fotoCam,bw=250,bh=170;d.need(bh+22);d.y+=4;const y0=d.y,k=d.imgs.push(f)-1,sc=Math.min((bw-4)/f.w,(bh-4)/f.h),pw=f.w*sc,ph=f.h*sc;
+    d.rect(MX,y0,bw,bh,'#F3F6F8','#C9D3DA');d.pic(MX+(bw-pw)/2,y0+(bh-ph)/2,pw,ph,k);d.y=y0+bh+4;d.text(MX,d.y+8,'Foto da câmera '+o.cod,{size:8,color:'#555555'});d.y+=14}
   d.h(ehOS?'3. Falha constatada':'3. Registro da indisponibilidade');
   lin('Início da interrupção:',F(o.ini));lin('Ocorrência registrada em:',F(o.det));
   lin('Restabelecimento:',o.fim?F(o.fim):'Ainda indisponível');

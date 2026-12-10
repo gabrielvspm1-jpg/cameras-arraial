@@ -186,6 +186,7 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   if(ehOS)b+=kv('Contratada:',o.os&&o.os.empresa);
   b+=H('2. Equipamento');
   b+=kv('Câmera:',o.cod)+kv('Nome / local:',o.nome)+kv('Tipo:',o.tipoTxt)+kv('Bairro:',o.bairro)+kv('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'')+(o.obsCam?kv('Observação da câmera:',o.obsCam):'');
+  if(o.fotoCam){const f=o.fotoCam,sc=Math.min(8.5/f.w,6.2/f.h),id=pk.addImg(b2u(f.data));b+=P('<w:r>'+pk.pic(id,f.w*sc,f.h*sc)+'</w:r>',{after:2})+T('Foto da câmera '+o.cod,{sz:8,color:'555555'},{after:6})}
   b+=H(ehOS?'3. Falha constatada':'3. Registro da indisponibilidade');
   b+=kv('Início da interrupção:',F(o.ini))+kv('Ocorrência registrada em:',F(o.det))+kv('Restabelecimento:',o.fim?F(o.fim):'Ainda indisponível');
   if(o.resolvidoEm)b+=kv('Serviço resolvido em:',F(o.resolvidoEm));
