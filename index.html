@@ -479,6 +479,11 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
   <div id="fml"></div>
   <div class="acts"><span class="fmh" id="fmcnt" style="flex:1;align-self:center"></span><button type="button" class="btn pri" id="fmok">Concluir</button></div>
 </div></div>
+<div class="ed-bg" id="mtbg" hidden><form class="ed" id="mtf" novalidate><h3 id="mtt">Motivo de estar offline</h3>
+  <label class="ef">Causa<select id="mt-c"><option value="">— não informada —</option><option>Sem energia elétrica</option><option>Sem internet / link de dados</option><option>Câmera danificada</option><option>Poste / estrutura danificada</option><option>Vandalismo / furto</option><option>Equipamento em manutenção</option><option>Aguardando peça / equipe</option><option>Outro</option></select></label>
+  <label class="ef">Motivo detalhado<textarea id="mt-m" maxlength="600" rows="5" placeholder="Ex.: Sem energia desde 05/12 após queda de poste na Rua X. Concessionária acionada (protocolo 123). Previsão de retorno: 12/12."></textarea></label>
+  <div class="hint">Sai só no relatório de funcionamento das câmeras (não vai para a ocorrência nem para a OS).</div>
+  <div class="acts"><button type="submit" class="btn pri" id="mt-save">Salvar</button><button type="button" class="btn" id="mt-x">Cancelar</button></div></form></div>
 <div class="ed-bg" id="edbg" hidden><form class="ed" id="edf" novalidate>
   <h3 id="edt">Editar câmera</h3>
   <div class="row2"><div class="tag" id="ed-cod" style="margin:2px 0 8px"></div><label class="ef" style="display:none">Número<input id="ed-n" type="number" min="1" step="1" inputmode="numeric"></label>
@@ -490,8 +495,6 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
   <div class="hint">No Google Maps, clique com o botão direito no local e clique nos números para copiar. Pode colar aqui.</div>
   <label class="ef">Status<select id="ed-on"><option value="1">Online</option><option value="0">Offline</option></select></label>
   <label class="ef">Observação do poste <span style="opacity:.6">(sai no relatório)</span><input id="ed-nota" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: Câmera 2 (PTZ) fora do ar"></label>
-  <div id="ed-motw"><label class="ef">Causa de estar offline <span style="opacity:.6">(sai no relatório)</span><select id="ed-mc"><option value="">— não informada —</option><option>Sem energia elétrica</option><option>Sem internet / link de dados</option><option>Câmera danificada</option><option>Poste / estrutura danificada</option><option>Vandalismo / furto</option><option>Equipamento em manutenção</option><option>Aguardando peça / equipe</option><option>Outro</option></select></label>
-  <label class="ef">Motivo detalhado de estar offline <span style="opacity:.6">(sai no relatório)</span><textarea id="ed-mot" maxlength="600" rows="4" placeholder="Ex.: Sem energia desde 05/12 após queda de poste na Rua X. Equipe da concessionária acionada (protocolo 123). Previsão de retorno: 12/12."></textarea></label></div>
   <div class="err" id="ed-err" role="alert"></div>
   <div class="acts"><button type="submit" class="btn pri" id="ed-save">Salvar</button><button type="button" class="btn" id="ed-cancel">Cancelar</button><button type="button" class="btn danger" id="ed-del">Excluir</button></div>
 </form></div>
@@ -980,17 +983,26 @@ async function ocPDF(kind,o,fmt0){if(!REL)return;const fm=fmt0||'pdf';if(typeof 
   const iv=setInterval(()=>{if(map){hook();clearInterval(iv)}},500);
 })();
 $('zl').onclick=()=>{if(!map)return;map.removeLayer(baseLayers[layerI][1]);layerI=(layerI+1)%baseLayers.length;baseLayers[layerI][1].addTo(map);baseLayers[layerI][1].bringToBack&&baseLayers[layerI][1].bringToBack();$('zl').textContent=baseLayers[layerI][0]};
+let mtCam=null;
+function openMt(c){mtCam=c;$('mtt').textContent='Motivo offline · '+pad(c.id);$('mt-c').value=c.mcat||'';$('mt-m').value=c.motivo||'';$('mtbg').hidden=false;setTimeout(()=>$('mt-m').focus(),50)}
+$('mt-x').onclick=()=>{$('mtbg').hidden=true};
+$('mtf').onsubmit=async e=>{e.preventDefault();const c=mtCam;if(!c||!IS_ED)return;const b=$('mt-save');b.disabled=true;b.textContent='Salvando…';
+  const oc=c.mcat||'',om=c.motivo||'';c.mcat=$('mt-c').value;c.motivo=$('mt-m').value.trim().slice(0,600);
+  try{await saveList();try{window.ADM&&ADM.log('cameras','motivo','Motivo offline do ponto '+pad(c.id)+' · '+cn(c)+': '+(c.mcat||'sem causa'),{ponto:pad(c.id),causa:c.mcat,motivo:c.motivo})}catch(x){}$('mtbg').hidden=true;toast('Motivo salvo.');sheet()}
+  catch(x){c.mcat=oc;c.motivo=om;toast('Não foi possível salvar: '+x.message)}
+  b.disabled=false;b.textContent='Salvar'};
 function sheet(){
   const s=$('sheet');if(!sel){s.hidden=true;return}
   const c=sel;s.hidden=false;s.textContent='';
   const lat=c.lat.toFixed(6),lon=c.lon.toFixed(6);
-  s.innerHTML='<button class="x" aria-label="Fechar">×</button><div class="fw" id="fw"></div><div class="n tag sg">Nº '+pad(c.id)+' · '+TYPES[c.t][0]+'</div><h3></h3><div class="coord">'+lat+', '+lon+'</div><div class="acts"><button class="sw'+(c.on?'':' off')+'"><b></b>'+(c.on?'Online':'Offline')+'</button><button class="btn" id="cp">Copiar coordenadas</button><button class="btn" id="ed">✎ Editar</button><a class="btn" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" href="https://www.google.com/maps?q='+lat+','+lon+'">Google Maps ↗</a></div>';
+  s.innerHTML='<button class="x" aria-label="Fechar">×</button><div class="fw" id="fw"></div><div class="n tag sg">Nº '+pad(c.id)+' · '+TYPES[c.t][0]+'</div><h3></h3><div class="coord">'+lat+', '+lon+'</div><div class="acts"><button class="sw'+(c.on?'':' off')+'"><b></b>'+(c.on?'Online':'Offline')+'</button><button class="btn" id="cp">Copiar coordenadas</button><button class="btn" id="ed">✎ Editar</button>'+(IS_ED&&!c.on?'<button class="btn" id="mt" style="border-color:#FB7185;color:#FB7185">⚠ Motivo offline</button>':'')+'<a class="btn" target="_blank" rel="noopener" style="color:inherit;text-decoration:none" href="https://www.google.com/maps?q='+lat+','+lon+'">Google Maps ↗</a></div>';
   s.querySelector('h3').textContent=cn(c);
   if(!c.on&&(c.motivo||c.mcat)){const m=document.createElement('div');m.className='mot';const b=document.createElement('b');b.textContent='Motivo de estar offline'+(c.mcat?' · '+c.mcat:'');m.appendChild(b);m.appendChild(document.createTextNode(c.motivo||''));s.querySelector('.coord').after(m)}
   getPhoto(c.id).then(d=>{const w=s.querySelector('#fw');if(d&&w&&sel===c){const i=new Image();i.src=d;i.alt='Foto da câmera';i.title='Toque para ampliar';i.onclick=()=>{$('lb').querySelector('img').src=d;$('lb').hidden=false};w.textContent='';w.appendChild(i)}});
   s.querySelector('.x').onclick=()=>{sel=null;sheet();draw()};
   s.querySelector('.sw').onclick=()=>{if(!IS_ED)return;c.on=!c.on;setStatus(c);sheet();draw()};
   s.querySelector('#ed').onclick=()=>openEd(c);
+  const mb=s.querySelector('#mt');if(mb)mb.onclick=()=>openMt(c);
   s.querySelector('#cp').onclick=e=>{const b=e.currentTarget,txt=lat+', '+lon;const ok=()=>{b.textContent='Copiado ✓';setTimeout(()=>b.textContent='Copiar coordenadas',1500)};
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(ok).catch(()=>{const r=document.createRange();r.selectNodeContents(s.querySelector('.coord'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);b.textContent='Selecionado'})};
 }
@@ -1108,7 +1120,7 @@ function openEd(c,pos){if(!IS_ED){toast('Seu acesso é somente para visualizaç�
   else{const mx=nextCamId();$('edt').textContent='Nova câmera';$('ed-n').value=mx;$('ed-cod').textContent='Código: automático, pelo bairro';sl.value=3;$('ed-name').value='';
     const p=pos||{lat:-22.9667,lng:-42.0278};$('ed-xy').value=p.lat.toFixed(6)+', '+p.lng.toFixed(6);$('ed-on').value='1';$('ed-del').hidden=true;
     if(!pos){const def=$('ed-xy').value;livePos().then(g=>{if(g&&!$('edbg').hidden&&$('ed-xy').value===def&&!edCam){$('ed-xy').value=g.lat.toFixed(6)+', '+g.lon.toFixed(6);const er=$('ed-err');er.textContent='Localização preenchida com o GPS do celular.';setTimeout(()=>{if(er.textContent.indexOf('GPS do celular')>0)er.textContent=''},4000)}})}}
-  $('ed-nota').value=(c&&c.nota)||'';$('ed-mot').value=(c&&c.motivo)||'';$('ed-mc').value=(c&&c.mcat)||'';$('edbg').hidden=false;setTimeout(()=>$('ed-name').focus(),50);
+  $('ed-nota').value=(c&&c.nota)||'';$('edbg').hidden=false;setTimeout(()=>$('ed-name').focus(),50);
 }
 function closeEd(){$('edbg').hidden=true;edCam=null}
 $('ed-cancel').onclick=closeEd;
@@ -1165,7 +1177,7 @@ $('edf').addEventListener('submit',e=>{
   const oldId=edCam&&edCam.id;let c=edCam;
   if(c){c.id=id;c.name=nm||('Sem nome '+pad(id));c.t=t;c.lat=lat;c.lon=lon;c.on=on}
   else{c={id,name:nm||('Sem nome '+pad(id)),t,lat,lon,on};cams.push(c)}
-  c.nota=$('ed-nota').value.trim().slice(0,300);c.motivo=$('ed-mot').value.trim().slice(0,600);c.mcat=$('ed-mc').value;cams.sort((x,y)=>x.id-y.id);STAT[id]=on;
+  c.nota=$('ed-nota').value.trim().slice(0,300);cams.sort((x,y)=>x.id-y.id);STAT[id]=on;
   const ops=[saveList()],ts=db?firebase.firestore.FieldValue.serverTimestamp():0;
   if(edPhoto!==undefined){try{window.ADM&&ADM.log('cameras','foto',(edPhoto?'Trocou/adicionou':'Removeu')+' a foto do ponto '+pad(id)+' · '+(nm||''),{ponto:pad(id),acao:edPhoto?'foto definida':'foto removida'})}catch(e){}}
   if(db){if(edPhoto!==undefined){PH[id]=edPhoto;ops.push(edPhoto?fotoRef(id).set({d:edPhoto,at:ts}):fotoRef(id).delete())}
