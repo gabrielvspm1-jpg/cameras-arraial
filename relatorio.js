@@ -105,7 +105,6 @@ window.gerarRelatorioPDF=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt)
     cams.map(c=>({cells:[pad(c.id),cn(c),TYPES[c.t][0],c.on?'Online':'Offline',fmt(ATS[c.id]),c.lat.toFixed(6)+', '+c.lon.toFixed(6)],styles:{3:{color:c.on?'#0E8F63':'#C62A47',bold:true}}})),{size:8});
 
   d.need(40);
-  d.para('Observação: a situação de cada câmera (online ou offline) é registrada pelo operador do sistema. A coluna "Última atualização" indica quando esse registro foi feito pela última vez; "—" significa que a situação não foi alterada desde o cadastro da câmera.',{size:9,color:'#555555'});
   if(opt.fiscalizacao){
     const I=opt.ident||{},C=(x)=>x||'________________________';
     const lin=(a,b)=>{d.need(16);d.text(MX,d.y+11,a,{size:9.5,bold:true,color:'#333333'});d.text(MX+160,d.y+11,C(b),{size:9.5,color:b?'#111111':'#8899A3'});d.y+=15};
