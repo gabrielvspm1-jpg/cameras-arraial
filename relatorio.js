@@ -100,10 +100,6 @@ window.gerarRelatorioPDF=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt)
   if(mo.length){d.need(60);d.para('Motivo da indisponibilidade das câmeras fora de operação:',{size:9.5,bold:true});
     d.table([{t:'Nº',w:50},{t:'Identificação',w:130},{t:'Desde',w:68},{t:'Causa',w:88},{t:'Motivo / detalhamento',w:175}],mo.map(c=>({cells:[pad(c.id),cn(c),fmt(ATS[c.id]),c.mcat||'—',c.motivo||'—']})),{size:8,wrap:true})}
 
-  const nt=cams.filter(c=>c.nota);
-  if(nt.length){d.need(60);d.para('Observações sobre câmeras instaladas nos postes:',{size:9.5,bold:true});
-    d.table([{t:'Nº',w:54},{t:'Poste / identificação',w:150},{t:'Observação',w:307}],nt.map(c=>({cells:[pad(c.id),cn(c),c.nota]})),{size:8.5})}
-
   d.h('4. Relação completa das câmeras');
   d.table([{t:'Nº',w:52},{t:'Identificação',w:144},{t:'Tipo',w:50},{t:'Situação',w:56},{t:'Última atualização',w:88},{t:'Coordenadas (lat, long)',w:121}],
     cams.map(c=>({cells:[pad(c.id),cn(c),TYPES[c.t][0],c.on?'Online':'Offline',fmt(ATS[c.id]),c.lat.toFixed(6)+', '+c.lon.toFixed(6)],styles:{3:{color:c.on?'#0E8F63':'#C62A47',bold:true}}})),{size:8});
@@ -227,6 +223,7 @@ window.gerarDocOcorrencia=async function(tipo,o,opt){opt=opt||{};
   if(ehOS){lin('Contratada:',o.os&&o.os.empresa)}
   d.h('2. Equipamento');
   lin('Câmera:',o.cod);lin('Nome / local:',o.nome);lin('Tipo:',o.tipoTxt);lin('Bairro:',o.bairro);lin('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'');
+  if(o.obsCam)lin('Observação da câmera:',o.obsCam);
   d.h(ehOS?'3. Falha constatada':'3. Registro da indisponibilidade');
   lin('Início da interrupção:',F(o.ini));lin('Ocorrência registrada em:',F(o.det));
   lin('Restabelecimento:',o.fim?F(o.fim):'Ainda indisponível');

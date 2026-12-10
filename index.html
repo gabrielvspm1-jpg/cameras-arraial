@@ -482,7 +482,7 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
 <div class="ed-bg" id="mtbg" hidden><form class="ed" id="mtf" novalidate><h3 id="mtt">Motivo de estar offline</h3>
   <label class="ef">Causa<select id="mt-c"><option value="">— não informada —</option><option>Sem energia elétrica</option><option>Sem internet / link de dados</option><option>Câmera danificada</option><option>Poste / estrutura danificada</option><option>Vandalismo / furto</option><option>Equipamento em manutenção</option><option>Aguardando peça / equipe</option><option>Outro</option></select></label>
   <label class="ef">Motivo detalhado<textarea id="mt-m" maxlength="600" rows="5" placeholder="Ex.: Sem energia desde 05/12 após queda de poste na Rua X. Concessionária acionada (protocolo 123). Previsão de retorno: 12/12."></textarea></label>
-  <div class="hint">Sai só no relatório de funcionamento das câmeras (não vai para a ocorrência nem para a OS).</div>
+  <div class="hint">Sai só no relatório de funcionamento das câmeras.</div>
   <div class="acts"><button type="submit" class="btn pri" id="mt-save">Salvar</button><button type="button" class="btn" id="mt-x">Cancelar</button></div></form></div>
 <div class="ed-bg" id="edbg" hidden><form class="ed" id="edf" novalidate>
   <h3 id="edt">Editar câmera</h3>
@@ -494,7 +494,7 @@ details#imp{margin:0 0 14px;padding:0}details#imp summary{cursor:pointer;padding
   <label class="ef">Coordenadas (cole do Google Maps)<input id="ed-xy" type="text" autocomplete="off" inputmode="decimal" placeholder="-22.966000, -42.026000"></label>
   <div class="hint">No Google Maps, clique com o botão direito no local e clique nos números para copiar. Pode colar aqui.</div>
   <label class="ef">Status<select id="ed-on"><option value="1">Online</option><option value="0">Offline</option></select></label>
-  <label class="ef">Observação do poste <span style="opacity:.6">(sai no relatório)</span><input id="ed-nota" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: Câmera 2 (PTZ) fora do ar"></label>
+  <label class="ef">Observação da câmera <span style="opacity:.6">(sai na ocorrência e na OS)</span><input id="ed-nota" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: Câmera 2 (PTZ) fora do ar"></label>
   <div class="err" id="ed-err" role="alert"></div>
   <div class="acts"><button type="submit" class="btn pri" id="ed-save">Salvar</button><button type="button" class="btn" id="ed-cancel">Cancelar</button><button type="button" class="btn danger" id="ed-del">Excluir</button></div>
 </form></div>
@@ -948,7 +948,7 @@ function ocRes(o,el){if(el.querySelector('.oc-resf'))return;const w=document.cre
   el.querySelector('.oc-bd').appendChild(w)}
 async function ocPDF(kind,o,fmt0){if(!REL)return;const fm=fmt0||'pdf';if(typeof gerarDocOcorrencia==='undefined'||(fm==='docx'&&typeof gerarDocOcorrenciaDOCX==='undefined')){alert('Atualize a página (Ctrl+Shift+R) para carregar o gerador.');return}
   const c=byId(o.cam),lv=OC_LV[o.nivel]||OC_LV.N3;
-  const dados={numero:o.numero,cod:c?pad(c.id):String(o.cam),nome:c?cn(c):'',tipoTxt:c&&TYPES[c.t]?TYPES[c.t][0]:'',bairro:c?ocBairro(c):'',lat:c?c.lat:null,lon:c?c.lon:null,ini:o.ini,det:o.det,fim:o.fim,status:ocStatusTxt(o),obs:o.obs,os:o.os,resolvidoEm:o.resolvidoEm,solucao:o.solucao,nivel:lv};
+  const dados={numero:o.numero,cod:c?pad(c.id):String(o.cam),nome:c?cn(c):'',tipoTxt:c&&TYPES[c.t]?TYPES[c.t][0]:'',bairro:c?ocBairro(c):'',lat:c?c.lat:null,lon:c?c.lon:null,ini:o.ini,det:o.det,fim:o.fim,status:ocStatusTxt(o),obs:o.obs,os:o.os,resolvidoEm:o.resolvidoEm,solucao:o.solucao,nivel:lv,obsCam:c?c.nota:''};
   try{dados.fotos=await ocPhPdf(o);const u8=await (fm==='docx'?gerarDocOcorrenciaDOCX:gerarDocOcorrencia)(kind,dados,{ident:{processo:'6866/2025',contrato:'nº 060/2026',unidade:'Central Operacional SEMMU',contratada:'REAL SEG TECNOLOGIA E SOLUÇÕES LTDA.'}});
     try{ADM.log('doc','gerar','Gerou '+(kind==='os'?'a Ordem de Serviço '+(o.os&&o.os.num):'a ocorrência '+o.numero)+' em '+(fm==='docx'?'Word':'PDF'),{numero:o.numero,tipo:kind,formato:fm})}catch(e){}
     dlFile(u8,(kind==='os'?(o.os&&o.os.num):o.numero),fm)}catch(e){toast('Não foi possível gerar o arquivo: '+e.message)}}

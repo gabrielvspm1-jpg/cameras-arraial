@@ -105,8 +105,6 @@ window.gerarRelatorioDOCX=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt
   else b+=dataTable([cm(1.9),cm(7.3),cm(2.5),cm(4.5)],['Nº','Identificação','Tipo','Fora de operação desde'],offl.map(c=>[pad(c.id),cn(c),TYPES[c.t][0],fmt(ATS[c.id])]),8.5,null,(i)=>i===3?['C62A47',1]:null);
   const mo=offl.filter(c=>c.motivo||c.mcat);
   if(mo.length)b+=T('Motivo da indisponibilidade das câmeras fora de operação:',{b:1},{before:8})+dataTable([cm(1.5),cm(3.6),cm(2.2),cm(3),cm(5.9)],['Nº','Identificação','Desde','Causa','Motivo / detalhamento'],mo.map(c=>[pad(c.id),cn(c),fmt(ATS[c.id]),c.mcat||'—',c.motivo||'—']),8);
-  const nt=cams.filter(c=>c.nota);
-  if(nt.length)b+=T('Observações sobre câmeras instaladas nos postes:',{b:1},{before:8})+dataTable([cm(1.9),cm(5),cm(9.3)],['Nº','Poste / identificação','Observação'],nt.map(c=>[pad(c.id),cn(c),c.nota]),8.5);
 
   b+=H('4. Relação completa das câmeras');
   b+=dataTable([cm(1.8),cm(5),cm(1.7),cm(1.6),cm(2.8),cm(3.8)],['Nº','Identificação','Tipo','Situação','Última atualização','Coordenadas (lat, long)'],cams.map(c=>[pad(c.id),cn(c),TYPES[c.t][0],c.on?'Online':'Offline',fmt(ATS[c.id]),c.lat.toFixed(6)+', '+c.lon.toFixed(6)]),7.5,null,(i,v)=>i===3?[v==='Online'?'0E8F63':'C62A47',1]:null);
@@ -187,7 +185,7 @@ window.gerarDocOcorrenciaDOCX=async function(tipo,o,opt){opt=opt||{};
   b+=kv('Situação:',o.status)+kv('Processo Administrativo:',I.processo)+kv('Contrato Administrativo:',I.contrato)+kv('Unidade:',I.unidade);
   if(ehOS)b+=kv('Contratada:',o.os&&o.os.empresa);
   b+=H('2. Equipamento');
-  b+=kv('Câmera:',o.cod)+kv('Nome / local:',o.nome)+kv('Tipo:',o.tipoTxt)+kv('Bairro:',o.bairro)+kv('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'');
+  b+=kv('Câmera:',o.cod)+kv('Nome / local:',o.nome)+kv('Tipo:',o.tipoTxt)+kv('Bairro:',o.bairro)+kv('Coordenadas:',o.lat!=null?o.lat.toFixed(6)+', '+o.lon.toFixed(6):'')+(o.obsCam?kv('Observação da câmera:',o.obsCam):'');
   b+=H(ehOS?'3. Falha constatada':'3. Registro da indisponibilidade');
   b+=kv('Início da interrupção:',F(o.ini))+kv('Ocorrência registrada em:',F(o.det))+kv('Restabelecimento:',o.fim?F(o.fim):'Ainda indisponível');
   if(o.resolvidoEm)b+=kv('Serviço resolvido em:',F(o.resolvidoEm));
