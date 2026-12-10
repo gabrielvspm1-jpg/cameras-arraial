@@ -103,6 +103,8 @@ window.gerarRelatorioDOCX=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt
   const offl=cams.filter(c=>!c.on);
   if(!offl.length)b+=T('Na data de referência, nenhuma câmera está registrada como fora de operação.',{},{jc:'both'});
   else b+=dataTable([cm(1.9),cm(7.3),cm(2.5),cm(4.5)],['Nº','Identificação','Tipo','Fora de operação desde'],offl.map(c=>[pad(c.id),cn(c),TYPES[c.t][0],fmt(ATS[c.id])]),8.5,null,(i)=>i===3?['C62A47',1]:null);
+  const mo=offl.filter(c=>c.motivo||c.mcat);
+  if(mo.length)b+=T('Motivo da indisponibilidade das câmeras fora de operação:',{b:1},{before:8})+dataTable([cm(1.5),cm(3.6),cm(2.2),cm(3),cm(5.9)],['Nº','Identificação','Desde','Causa','Motivo / detalhamento'],mo.map(c=>[pad(c.id),cn(c),fmt(ATS[c.id]),c.mcat||'—',c.motivo||'—']),8);
   const nt=cams.filter(c=>c.nota);
   if(nt.length)b+=T('Observações sobre câmeras instaladas nos postes:',{b:1},{before:8})+dataTable([cm(1.9),cm(5),cm(9.3)],['Nº','Poste / identificação','Observação'],nt.map(c=>[pad(c.id),cn(c),c.nota]),8.5);
 

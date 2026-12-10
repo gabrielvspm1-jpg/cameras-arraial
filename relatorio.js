@@ -25,10 +25,14 @@ Doc.prototype.para=function(s,o){o=o||{};const size=o.size||10.5,lh=size*1.5;con
 Doc.prototype.h=function(s){this.need(80);this.y+=8;this.text(MX,this.y+12,s,{size:12,bold:true,color:'#0B3D5C'});this.line(MX,this.y+18,W-MX,this.y+18,'#22A6C8',1);this.y+=28};
 Doc.prototype.table=function(cols,rows,o){o=o||{};const size=o.size||8.5,rh=o.rh||17;const k0=(W-2*MX)/cols.reduce((a,c)=>a+c.w,0);cols=cols.map(c=>Object.assign({},c,{w:c.w*k0}));const tot=cols.reduce((a,c)=>a+c.w,0);
   const head=()=>{this.need(rh*2);this.rect(MX,this.y,tot,rh,'#0B3D5C');let x=MX;cols.forEach(c=>{this.text(c.al==='r'?x+c.w-6:x+6,this.y+rh-5.5,c.t,{size,bold:true,color:'#FFFFFF',align:c.al==='r'?'right':'left'});x+=c.w});this.y+=rh};
-  head();rows.forEach((r,i)=>{if(this.y+rh>H-BOT){this.newPage();head()}
-    if(i%2)this.rect(MX,this.y,tot,rh,'#F1F6F9');let x=MX;
-    cols.forEach((c,j)=>{const v=r.cells[j],st=(r.styles&&r.styles[j])||{};const s=fit(v,c.w-12,size,st.bold);this.text(c.al==='r'?x+c.w-6:x+6,this.y+rh-5.5,s,{size,bold:st.bold,color:st.color||'#222222',align:c.al==='r'?'right':'left'});x+=c.w});
-    this.y+=rh});
+  const lh=size+3;
+  head();rows.forEach((r,i)=>{let L=null,h=rh;if(o.wrap){L=cols.map((c,j)=>wrap(r.cells[j],c.w-12,size,false));h=Math.max(rh,Math.max.apply(null,L.map(a=>a.length))*lh+7)}
+    if(this.y+h>H-BOT){this.newPage();head()}
+    if(i%2)this.rect(MX,this.y,tot,h,'#F1F6F9');let x=MX;
+    cols.forEach((c,j)=>{const v=r.cells[j],st=(r.styles&&r.styles[j])||{};
+      if(L){L[j].forEach((ln,k)=>this.text(c.al==='r'?x+c.w-6:x+6,this.y+lh*(k+1)+0.5,ln,{size,bold:st.bold,color:st.color||'#222222',align:c.al==='r'?'right':'left'}))}
+      else{const s=fit(v,c.w-12,size,st.bold);this.text(c.al==='r'?x+c.w-6:x+6,this.y+rh-5.5,s,{size,bold:st.bold,color:st.color||'#222222',align:c.al==='r'?'right':'left'})}x+=c.w});
+    this.y+=h});
   this.line(MX,this.y,MX+tot,this.y,'#B7C4CC');this.y+=10};
 
 Doc.prototype.build=function(meta,bg){
@@ -91,6 +95,10 @@ window.gerarRelatorioPDF=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt)
   const offl=cams.filter(c=>!c.on);
   if(!offl.length)d.para('Na data de referência, nenhuma câmera está registrada como fora de operação.');
   else d.table([{t:'Nº',w:54},{t:'Identificação',w:217},{t:'Tipo',w:70},{t:'Fora de operação desde',w:170}],offl.map(c=>({cells:[pad(c.id),cn(c),TYPES[c.t][0],fmt(ATS[c.id])],styles:{3:{color:'#C62A47',bold:true}}})),{size:8.5});
+
+  const mo=offl.filter(c=>c.motivo||c.mcat);
+  if(mo.length){d.need(60);d.para('Motivo da indisponibilidade das câmeras fora de operação:',{size:9.5,bold:true});
+    d.table([{t:'Nº',w:50},{t:'Identificação',w:130},{t:'Desde',w:68},{t:'Causa',w:88},{t:'Motivo / detalhamento',w:175}],mo.map(c=>({cells:[pad(c.id),cn(c),fmt(ATS[c.id]),c.mcat||'—',c.motivo||'—']})),{size:8,wrap:true})}
 
   const nt=cams.filter(c=>c.nota);
   if(nt.length){d.need(60);d.para('Observações sobre câmeras instaladas nos postes:',{size:9.5,bold:true});

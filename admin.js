@@ -122,13 +122,13 @@ A.diffSol=safe(function(bf,af){var B=mapBy(bf),F=mapBy(af);
     log('sol','editar','Alterou a solicitação '+f.numero+': '+lineFrom(df,SOL_LABEL),detFrom(df,SOL_LABEL))});
   Object.keys(B).forEach(function(id){if(!F[id])log('sol','excluir','Excluiu a solicitação '+B[id].numero+' · '+(B[id].tipo||''),{numero:B[id].numero,tipo:B[id].tipo})})});
 var PREV=null;
-function camSnap(){try{return cams.map(function(c){return {id:c.id,nome:c.name,tipo:(typeof TYPES!=='undefined'&&TYPES[c.t]?TYPES[c.t][0]:c.t),lat:c.lat,lon:c.lon,nota:c.nota||'',codigo:c.cod||''}})}catch(e){return null}}
+function camSnap(){try{return cams.map(function(c){return {id:c.id,nome:c.name,tipo:(typeof TYPES!=='undefined'&&TYPES[c.t]?TYPES[c.t][0]:c.t),lat:c.lat,lon:c.lon,nota:c.nota||'',motivo:c.motivo||'',causa:c.mcat||'',codigo:c.cod||''}})}catch(e){return null}}
 function camDiff(){var now=camSnap();if(!now)return;if(!PREV){PREV=now;return}
   var B=mapBy(PREV),F=mapBy(now);
   Object.keys(F).forEach(function(id){var f=F[id],b=B[id];
     if(!b){log('cameras','criar','Cadastrou o ponto '+pt(f.id)+' · '+f.nome,{ponto:pt(f.id),nome:f.nome,tipo:f.tipo,lat:f.lat,lon:f.lon});return}
     var df=diffObj(b,f,['id']);var ks=Object.keys(df);if(!ks.length)return;
-    var L={nome:'nome',tipo:'tipo',lat:'latitude',lon:'longitude',nota:'observação do poste',codigo:'código'};
+    var L={nome:'nome',tipo:'tipo',lat:'latitude',lon:'longitude',nota:'observação do poste',motivo:'motivo offline',causa:'causa offline',codigo:'código'};
     var d={};ks.forEach(function(k){d[L[k]||k]={antes:short(df[k][0]),depois:short(df[k][1])}});
     log('cameras','editar','Editou o ponto '+pt(f.id)+' · '+f.nome+': '+ks.slice(0,5).map(function(k){return (L[k]||k)+' “'+short(df[k][0])+'” → “'+short(df[k][1])+'”'}).join('; '),d)});
   Object.keys(B).forEach(function(id){if(!F[id])log('cameras','excluir','Excluiu o ponto '+pt(B[id].id)+' · '+B[id].nome,{ponto:pt(B[id].id),nome:B[id].nome})});
