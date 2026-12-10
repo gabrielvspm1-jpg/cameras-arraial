@@ -858,7 +858,7 @@ function ocCard(o){const c=byId(o.cam),el=document.createElement('div');
   if(ed&&!res)main=(temOS||fim)?'<button class="btn pri" data-a="res">✔ Marcar como resolvida</button>':'<button class="btn pri" data-a="os">Gerar Ordem de Serviço</button>';
   body.innerHTML='<div class="oc-row"><label class="oc-m">Nível <select data-f="nivel" '+(ed&&!res?'':'disabled')+'>'+Object.values(OC_LV).map(v=>'<option value="'+v.k+'" '+(v.k===o.nivel?'selected':'')+'>'+v.k+' · '+v.nome+' (resposta '+v.resp+', solução '+v.sol+')</option>').join('')+'</select></label></div>'
    +'<textarea data-f="obs" placeholder="Observações (causa, quem foi acionado…)" '+(ed&&!res?'':'disabled')+'>'+esc2(o.obs||'')+'</textarea><div class="oc-ph oc-row"></div>'
-   +'<div class="oc-row">'+main+'<button class="btn" data-a="doc">📄 Baixar documento</button>'+(ed?'<button class="btn" data-a="del" style="margin-left:auto;color:var(--off)">Excluir</button>':'')+'</div>';
+   +'<div class="oc-row">'+main+'<button class="btn" data-a="doc">📄 Baixar documento</button>'+(ed?'<button class="btn" data-a="rsv" style="margin-left:auto;color:#34D399;border-color:#34D399">✔ Resolvido</button><button class="btn" data-a="del" style="color:var(--off)">Excluir</button>':'')+'</div>';
   ocFrame(el,o.id,res?'r':(temOS?'w':'a'),'<b>'+esc2(c?pad(c.id):'Câmera '+o.cam)+'</b><span>'+esc2(c?cn(c):'(removida)')+'</span>',
     '<b class="oc-live" '+(fimT?'':'data-ini="'+o.ini+'"')+'>'+ocLive((fimT||now)-o.ini)+'</b><small>desde '+ocFmt(o.ini)+'</small>',
     '<span class="oc-t '+tag+'">'+lbl+'</span><span class="oc-t">'+esc2(lv.k+' · '+lv.nome)+'</span><span class="oc-t">'+esc2(o.numero)+(temOS?' · '+esc2(o.os.num):'')+'</span>'+(venc?'<span class="oc-t a">'+venc+'</span>':''),body);
@@ -867,6 +867,8 @@ function ocCard(o){const c=byId(o.cam),el=document.createElement('div');
   body.querySelector('[data-a=doc]').onclick=()=>ocDoc(o,el);
   const bo=body.querySelector('[data-a=os]');if(bo)bo.onclick=()=>ocDoc(o,el,'os');
   const br=body.querySelector('[data-a=res]');if(br)br.onclick=()=>ocRes(o,el);
+  const bv=body.querySelector('[data-a=rsv]');if(bv)bv.onclick=()=>{bv.disabled=true;
+    ocMutate((list,data)=>{const k=list.findIndex(z=>z.id===o.id);if(k>=0)list.splice(k,1);if(!o.fim){data.ign=data.ign||{};data.ign[o.cam]=o.ini}}).then(()=>{try{ocPhRef(o.id).delete();delete OCPH[o.id]}catch(e){}OCOPEN.delete(o.id);try{ADM.log('ocorrencias','resolvido','Marcou como resolvido e removeu a ocorrência '+o.numero+' ('+pad(o.cam)+')',{numero:o.numero,cam:o.cam})}catch(e){}toast('Resolvido. Ocorrência removida.')}).catch(e=>{bv.disabled=false;toast('Não foi possível salvar: '+e.message)})};
   const bd=body.querySelector('[data-a=del]');if(bd)bd.onclick=()=>{if(bd.dataset.c!=='1'){bd.dataset.c='1';bd.textContent='Confirmar exclusão';setTimeout(()=>{bd.dataset.c='';bd.textContent='Excluir'},4000);return}
     ocMutate((list,data)=>{const k=list.findIndex(z=>z.id===o.id);if(k>=0)list.splice(k,1);if(!o.fim){data.ign=data.ign||{};data.ign[o.cam]=o.ini}}).then(()=>{try{ocPhRef(o.id).delete();delete OCPH[o.id]}catch(e){}OCOPEN.delete(o.id);toast('Ocorrência excluída.')}).catch(e=>toast('Não foi possível excluir: '+e.message))};
   return el}
