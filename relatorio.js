@@ -115,8 +115,8 @@ window.gerarRelatorioPDF=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt)
     d.para('Os indicadores abaixo seguem o Acordo de Nível de Serviço do contrato (disponibilidade operacional mínima de 98,5% ao mês). O IFC é calculado automaticamente com a situação das câmeras registrada no painel; os demais são preenchidos pelo fiscal.',{size:10});
     d.table([{t:'Indicador',w:150},{t:'Como se calcula',w:171},{t:'Apurado',w:90,al:'r'}],[
       {cells:['IFC · Funcionamento das câmeras','operacionais ÷ total × 100 ('+on+' ÷ '+tot+')',pc(ifc)+' %'],styles:{2:{bold:true,color:ifc>=98.5?'#0E8F63':'#C62A47'}}},
-      {cells:['IDO · Disponibilidade operacional','horas disponíveis ÷ horas totais × 100',ido.val||'_______ %']},
-      {cells:['IAO · Atendimento operacional','chamados atendidos ÷ registrados × 100',iao.val||'_______ %']},
+      {cells:['IDO · Disponibilidade operacional','horas disponíveis ÷ horas totais × 100'+(ido.det?' ('+ido.det+')':''),ido.val||'_______ %']},
+      {cells:['IAO · Atendimento operacional','chamados atendidos ÷ registrados × 100'+(iao.det?' ('+iao.det+')':''),iao.val||'_______ %']},
       {cells:['IIG · Integridade das gravações','dias gravados ÷ dias exigidos × 100',iig.val||'_______ %']}],{rh:19,size:8.5});
     d.h((secN++)+'. Verificações operacionais');
     const cols=[{t:'Verificação',w:190},{t:'Conforme',w:52},{t:'Não conforme',w:62},{t:'Observações',w:147}],k0=(W-2*MX)/451,cw=cols.map(c=>c.w*k0),tw0=cw.reduce((a,b)=>a+b,0),rh=16;

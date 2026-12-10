@@ -116,11 +116,11 @@ window.gerarRelatorioDOCX=async function(cams,TYPES,ATS,usuario,pad,cn,fotos,opt
     [['Processo Administrativo:',I.processo],['Contrato Administrativo:',I.contrato],['Unidade fiscalizada:',I.unidade],['Contratada:',I.contratada],['Período de medição:',I.periodo],['Referência da medição:',I.medicao],['Data da fiscalização:',I.data||dCurta],['Fiscal Técnico:',I.fiscalTec],['Fiscal Administrativo:',I.fiscalAdm],['Representante da Contratada:',I.rep]].forEach(x=>b+=kvL(x[0],x[1]));
     b+=H((secN++)+'. Indicadores de desempenho (ANS/SLA)');
     const ifc=tot?Math.round(on/tot*10000)/100:0,ido=opt.ido||{},iao=opt.iao||{},iig=opt.iig||{};
-    b+=T('Os indicadores abaixo seguem o Acordo de Nível de Serviço do contrato (disponibilidade operacional mínima de 98,5% ao mês). O IFC é calculado automaticamente com a situação das câmeras registrada no painel; os demais são preenchidos pelo fiscal.',{},{jc:'both'});
+    b+=T('Os indicadores abaixo seguem o Acordo de Nível de Serviço do contrato (disponibilidade operacional mínima de 98,5% ao mês). O IFC, o IDO e o IAO são calculados automaticamente com os registros do painel (situação das câmeras e ocorrências do mês); o IIG é preenchido pelo fiscal.',{},{jc:'both'});
     b+=dataTable([cm(5.4),cm(7.4),cm(3.6)],['Indicador','Como se calcula','Apurado'],[
       ['IFC · Funcionamento das câmeras','operacionais ÷ total × 100 ('+on+' ÷ '+tot+')',pc(ifc)+' %'],
-      ['IDO · Disponibilidade operacional','horas disponíveis ÷ horas totais × 100',ido.val||'_______ %'],
-      ['IAO · Atendimento operacional','chamados atendidos ÷ registrados × 100',iao.val||'_______ %'],
+      ['IDO · Disponibilidade operacional','horas disponíveis ÷ horas totais × 100'+(ido.det?' ('+ido.det+')':''),ido.val||'_______ %'],
+      ['IAO · Atendimento operacional','chamados atendidos ÷ registrados × 100'+(iao.det?' ('+iao.det+')':''),iao.val||'_______ %'],
       ['IIG · Integridade das gravações','dias gravados ÷ dias exigidos × 100',iig.val||'_______ %']],8.5,[null,null,'right'],(i,v,ri)=>(i===2&&ri===0)?[ifc>=98.5?'0E8F63':'C62A47',1]:null);
     b+=H((secN++)+'. Verificações operacionais');
     const OCI=opt.oc||null,NC={'Equipamentos íntegros, sem avarias':off>0?off+(off>1?' câmeras fora de operação':' câmera fora de operação'):null,'Chamados registrados, atendidos e encerrados':OCI&&OCI.abertas>0?OCI.abertas+(OCI.abertas>1?' abertas':' aberta')+(OCI.vencidas>0?' ('+OCI.vencidas+' vencida'+(OCI.vencidas>1?'s':'')+')':''):null};
